@@ -1,0 +1,17 @@
+{
+  "name": "film-studio",
+  "owner": {
+    "name": "sitien173"
+  },
+  "plugins": [
+    {
+      "name": "film-studio",
+      "source": "./",
+      "description": "Direct and produce multi-shot AI films on Google Flow with gflow: script breakdown, directorial vision, world and cast design, cinematic shot selection, QA gates, and assembly.",
+      "version": "0.1.0",
+      "repository": "https://github.com/sitien173/scene-flow-film-studio",
+      "license": "Apache-2.0"
+    }
+  ],
+  "description": "Multi-harness AI film studio plugin for Google Flow with directorial vision, cinematic shot selection, continuity plates, and QA gates."
+}

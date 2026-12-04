@@ -1,0 +1,25 @@
+{
+  "name": "film-studio",
+  "version": "0.1.0",
+  "description": "Direct and produce multi-shot AI films on Google Flow with gflow: script breakdown, directorial vision, world and cast design, cinematic shot selection, QA gates, and assembly.",
+  "keywords": [
+    "pi-package",
+    "ai-film",
+    "gflow",
+    "veo",
+    "cinematography"
+  ],
+  "license": "Apache-2.0",
+  "repository": "https://github.com/sitien173/scene-flow-film-studio",
+  "files": [
+    "agents/",
+    "commands/",
+    "skills/",
+    "mcp_config.json",
+    ".mcp.json",
+    "LICENSE",
+    "LICENSE-gflow-cli",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ]
+}
