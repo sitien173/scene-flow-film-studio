@@ -1,0 +1,242 @@
+{
+  "id": "nano-banana-2.1",
+  "object": "model",
+  "canonical_model": "nano-banana-2.1",
+  "group_id": "gemini-image-4k",
+  "group_name": "Gemini Image 4K - Siêu rẻ",
+  "groups": [
+    "Gemini Image 4K - Siêu rẻ"
+  ],
+  "server_id": "sv3",
+  "server_name": "SV3",
+  "status": "active",
+  "enabled": true,
+  "server_status": "healthy",
+  "maintenance": false,
+  "maintenance_until": null,
+  "disabled_reason": null,
+  "requires_exact_model_id": false,
+  "sort_order": 8,
+  "created_at": "2026-10-30T07:27:27.692Z",
+  "updated_at": "2026-12-04T15:08:51.525Z",
+  "version_hash": "56d8d82d1fd0",
+  "name": "Nano Banana 2.1 · Tới 12 ảnh tham chiếu, chuẩn 4K",
+  "type": "image",
+  "output": "image",
+  "description": "Tạo và chỉnh sửa ảnh AI tốc độ cao bằng Nano Banana 2.1 · Tới 12 ảnh tham chiếu, chuẩn 4K — hiểu sâu mô tả tiếng Việt, giữ nét mặt & chi tiết chủ thể tự nhiên, chất lượng 1K – 4K (1K, 2K, 4K), hỗ trợ tới 12 ảnh tham chiếu giữ đồng nhất nhân vật/bối cảnh, đa tỉ lệ khung hình (9:16, 3:4, 1:1, 4:3, 16:9), không giới hạn ký tự mô tả.",
+  "pricing": {
+    "mode": "dynamic",
+    "min": 0,
+    "currency": "VND",
+    "min_price": 203,
+    "max_price": 608,
+    "default_price": 203,
+    "unit": "ảnh",
+    "items": [
+      {
+        "label": "1K",
+        "price": 203,
+        "unit": "ảnh"
+      },
+      {
+        "label": "2K",
+        "price": 405,
+        "unit": "ảnh"
+      },
+      {
+        "label": "4K",
+        "price": 608,
+        "unit": "ảnh"
+      }
+    ]
+  },
+  "params": [
+    {
+      "name": "prompt",
+      "type": "string",
+      "required": true,
+      "description": "Mô tả (prompt)"
+    },
+    {
+      "name": "reference_image_urls",
+      "type": "file_url",
+      "required": false,
+      "description": "Ảnh tham chiếu (tuỳ chọn) — Số ảnh tối đa tuỳ model: Nano Banana 2.1 tới 12 ảnh, GPT Image 2.6 tới 16 ảnh, GPT Image 2 tới 8 ảnh",
+      "file_type": "image",
+      "multiple": true,
+      "max_files": 20
+    },
+    {
+      "name": "aspect_ratio",
+      "type": "enum",
+      "required": true,
+      "description": "Tỉ lệ khung hình",
+      "options": [
+        {
+          "value": "9:16",
+          "label": "9:16 (dọc)"
+        },
+        {
+          "value": "3:4",
+          "label": "3:4"
+        },
+        {
+          "value": "1:1",
+          "label": "1:1 (vuông)"
+        },
+        {
+          "value": "4:3",
+          "label": "4:3"
+        },
+        {
+          "value": "16:9",
+          "label": "16:9 (ngang)"
+        }
+      ]
+    },
+    {
+      "name": "resolution",
+      "type": "enum",
+      "required": false,
+      "description": "Độ phân giải",
+      "default": "1k",
+      "options": [
+        {
+          "value": "1k",
+          "label": "1K"
+        },
+        {
+          "value": "2k",
+          "label": "2K"
+        },
+        {
+          "value": "4k",
+          "label": "4K"
+        }
+      ]
+    },
+    {
+      "name": "n",
+      "type": "enum",
+      "required": false,
+      "description": "Số lượng ảnh — Tạo 1–4 ảnh cùng lúc, giá nhân theo số ảnh",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "×1"
+        },
+        {
+          "value": "2",
+          "label": "×2"
+        },
+        {
+          "value": "3",
+          "label": "×3"
+        },
+        {
+          "value": "4",
+          "label": "×4"
+        }
+      ]
+    },
+    {
+      "name": "remove_logo",
+      "type": "boolean",
+      "required": false,
+      "description": "Xoá logo — Tự xoá logo / watermark trên ảnh kết quả (không tính thêm)",
+      "default": false
+    }
+  ],
+  "queue": {
+    "processing": 0,
+    "waiting": 0
+  },
+  "eta_seconds": 53,
+  "available_servers": [
+    {
+      "server_id": "sv7",
+      "server_name": "SV7",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "gemini-nano-banana-2.1",
+      "name": "Gemini Nano Banana 2.1 · 2K",
+      "min_price": 81,
+      "max_price": 81,
+      "created_at": "2026-11-13T23:19:41.536Z",
+      "updated_at": "2026-12-02T06:43:57.219Z",
+      "version_hash": "d40462d10412",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 65
+    },
+    {
+      "server_id": "sv4",
+      "server_name": "SV4",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "nano-banana2-lowcost",
+      "name": "Nano Banana 2 Low-Cost (Ảnh AI 4K)",
+      "min_price": 120,
+      "max_price": 120,
+      "created_at": "2026-11-13T23:19:41.533Z",
+      "updated_at": "2026-12-03T15:39:08.772Z",
+      "version_hash": "1d112ecc00ca",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 84
+    },
+    {
+      "server_id": "sv15",
+      "server_name": "SV15",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "nano-banana-2-1",
+      "name": "Nano Banana 2.1 · 4K - 9 ảnh tham chiếu",
+      "min_price": 135,
+      "max_price": 135,
+      "created_at": "2026-11-20T10:45:01.364Z",
+      "updated_at": "2026-11-30T14:16:48.656Z",
+      "version_hash": "34590dfa6cfb",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 98
+    },
+    {
+      "server_id": "sv3",
+      "server_name": "SV3",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "nano-banana-2.1",
+      "name": "Nano Banana 2.1 · Tới 12 ảnh tham chiếu, chuẩn 4K",
+      "min_price": 203,
+      "max_price": 608,
+      "created_at": "2026-10-30T07:27:27.692Z",
+      "updated_at": "2026-12-04T15:08:51.525Z",
+      "version_hash": "56d8d82d1fd0",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 53
+    }
+  ]
+}

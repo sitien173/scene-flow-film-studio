@@ -1,0 +1,750 @@
+{
+  "id": "tts",
+  "object": "model",
+  "canonical_model": "tts",
+  "group_id": "van-ban-thanh-giong-noi",
+  "group_name": "Văn bản thành giọng nói",
+  "groups": [
+    "Văn bản thành giọng nói"
+  ],
+  "server_id": "sv3",
+  "server_name": "SV3",
+  "status": "active",
+  "enabled": true,
+  "server_status": "healthy",
+  "maintenance": false,
+  "maintenance_until": null,
+  "disabled_reason": null,
+  "requires_exact_model_id": true,
+  "sort_order": 19,
+  "created_at": "2026-10-29T14:21:14.817Z",
+  "updated_at": "2026-11-30T18:26:52.996Z",
+  "version_hash": "c1b8b423a367",
+  "name": "Giọng đọc CapCut Đa Ngôn Ngữ",
+  "type": "giong-noi-ai",
+  "output": "audio",
+  "description": "Chuyển đổi văn bản thành giọng đọc AI truyền cảm, ngắt nghỉ tự nhiên chuẩn phòng thu bằng Giọng đọc CapCut Đa Ngôn Ngữ.",
+  "pricing": {
+    "mode": "fixed",
+    "base": 0,
+    "per_unit": 150,
+    "unit": "1.000 ký tự",
+    "min": 100,
+    "currency": "VND",
+    "min_price": 100,
+    "max_price": 100,
+    "default_price": 100,
+    "items": [
+      {
+        "label": "Mọi giọng đọc",
+        "price": 100,
+        "unit": "1.000 ký tự"
+      }
+    ]
+  },
+  "params": [
+    {
+      "name": "voice",
+      "type": "enum",
+      "required": true,
+      "description": "Giọng đọc CapCut",
+      "default": "BV421_vivn_streaming",
+      "options": [
+        {
+          "value": "BV421_vivn_streaming",
+          "label": "Nhỏ Ngọt Ngào"
+        },
+        {
+          "value": "vi_female_huong",
+          "label": "Giọng Nữ Phổ Thông"
+        },
+        {
+          "value": "vi-VN-HoaiMyNeural",
+          "label": "Hoai My"
+        },
+        {
+          "value": "vi-VN-NamMinhNeural",
+          "label": "Nam Minh"
+        },
+        {
+          "value": "BV562_streaming",
+          "label": "Mai"
+        },
+        {
+          "value": "BV560_streaming",
+          "label": "Alex Đại Đế"
+        },
+        {
+          "value": "BV074_streaming",
+          "label": "Giọng nữ dễ thương"
+        },
+        {
+          "value": "BV075_streaming",
+          "label": "Giọng nam tự tin"
+        },
+        {
+          "value": "BV074_streaming_dsp",
+          "label": "Giọng Bé"
+        },
+        {
+          "value": "BV075_streaming_vibrato_dsp",
+          "label": "Việt Méo"
+        },
+        {
+          "value": "BV075_streaming_demon_dsp",
+          "label": "Kenny Đại Đế"
+        },
+        {
+          "value": "BV075_streaming_robot_dsp",
+          "label": "Robot VN"
+        },
+        {
+          "value": "ICL_en_male_henry1",
+          "label": "Timothy"
+        },
+        {
+          "value": "ICL_en_female_erica",
+          "label": "Rebecca"
+        },
+        {
+          "value": "ICL_en_male_attenborough",
+          "label": "Người kể chuyện giọng Anh"
+        },
+        {
+          "value": "ICL_en_male_cumberbatch2",
+          "label": "Nam giọng Anh mạnh mẽ"
+        },
+        {
+          "value": "ICL_en_male_terrell",
+          "label": "Terrell"
+        },
+        {
+          "value": "ICL_en_male_cc_rafael",
+          "label": "Rafayell"
+        },
+        {
+          "value": "ICL_en_male_alastor",
+          "label": "Alastor"
+        },
+        {
+          "value": "ICL_en_male_severus",
+          "label": "Hoàng tử lai"
+        },
+        {
+          "value": "ICL_en_female_cm",
+          "label": "Charlie M"
+        },
+        {
+          "value": "ICL_en_male_grinch2",
+          "label": "Yêu tinh vui vẻ"
+        },
+        {
+          "value": "ICL_en_male_kevin2",
+          "label": "Trò đùa Giáng Sinh"
+        },
+        {
+          "value": "ICL_en_male_conductor1",
+          "label": "Hướng dẫn viên địa cực"
+        },
+        {
+          "value": "ICL_en_male_oogie2",
+          "label": "Cú twist ngày lễ"
+        },
+        {
+          "value": "ICL_en_male_frosty1",
+          "label": "Người tuyết"
+        },
+        {
+          "value": "ICL_en_male_zayne",
+          "label": "Zaynee"
+        },
+        {
+          "value": "ICL_en_male_xavier1",
+          "label": "Xavierr"
+        },
+        {
+          "value": "ICL_en_male_sylus",
+          "label": "Syluss"
+        },
+        {
+          "value": "ICL_en_female_chamberlain",
+          "label": "Emma Chamberlain"
+        },
+        {
+          "value": "ICL_en_male_cumberbatch1",
+          "label": "Benny Cumbers"
+        },
+        {
+          "value": "ICL_en_female_blanchett",
+          "label": "Katie White"
+        },
+        {
+          "value": "ICL_en_male_henry2",
+          "label": "Richard"
+        },
+        {
+          "value": "ICL_en_male_benjamin1",
+          "label": "Benjamin I"
+        },
+        {
+          "value": "ICL_en_male_benjamin2",
+          "label": "Benjamin II"
+        },
+        {
+          "value": "ICL_en_male_cc_lich",
+          "label": "Nhân vật nam phi thường"
+        },
+        {
+          "value": "ICL_en_male_cc_dracula",
+          "label": "Chúa tể khát máu"
+        },
+        {
+          "value": "ICL_en_female_cc_bluetooth",
+          "label": "Cô Bluetooth"
+        },
+        {
+          "value": "ICL_en_male_cc_penny",
+          "label": "Chú hề hoảng sợ"
+        },
+        {
+          "value": "ICL_en_female_cc_megan",
+          "label": "Robot sát thủ"
+        },
+        {
+          "value": "ICL_en_male_cc_jigsaw",
+          "label": "Bậc thầy cài bẫy"
+        },
+        {
+          "value": "ICL_en_male_cc_chucky",
+          "label": "Búp bê mô phỏng thu nhỏ"
+        },
+        {
+          "value": "ICL_en_male_cc_ghostface4",
+          "label": "Kẻ rình rập"
+        },
+        {
+          "value": "ICL_en_male_aussie",
+          "label": "Edward"
+        },
+        {
+          "value": "ICL_en_male_poetry",
+          "label": "Giọng nam thơ mộng II"
+        },
+        {
+          "value": "ICL_2206985c8bf6",
+          "label": "Nigel"
+        },
+        {
+          "value": "ICL_en_female_guanggao",
+          "label": "Quý cô lễ hội"
+        },
+        {
+          "value": "ICL_en_female_jiaoao",
+          "label": "Cô Labebe"
+        },
+        {
+          "value": "ICL_en_male_matthew",
+          "label": "Matthew"
+        },
+        {
+          "value": "BV516_streaming",
+          "label": "Anh chàng tự tin"
+        },
+        {
+          "value": "BV504_streaming",
+          "label": "Nam giới năng động"
+        },
+        {
+          "value": "BV503_streaming",
+          "label": "Nữ năng lực"
+        },
+        {
+          "value": "BV502_streaming",
+          "label": "Giọng kể của phụ nữ"
+        },
+        {
+          "value": "BV027_streaming",
+          "label": "Nữ duyên dáng"
+        },
+        {
+          "value": "BV510_streaming",
+          "label": "Người đàn ông có khuôn mặt trung tính"
+        },
+        {
+          "value": "BV138_streaming",
+          "label": "Giọng kể chuyện của phụ nữ"
+        },
+        {
+          "value": "BV127_streaming",
+          "label": "Người kể chuyện"
+        },
+        {
+          "value": "BV505_streaming",
+          "label": "Giọng nữ nghiêm túc"
+        },
+        {
+          "value": "BV031_streaming",
+          "label": "Cô gái Anh Quốc"
+        },
+        {
+          "value": "ICL_en_male_callum",
+          "label": "Callum"
+        },
+        {
+          "value": "ICL_en_male_dryw",
+          "label": "Người thông báo"
+        },
+        {
+          "value": "ICL_en_male_george",
+          "label": "Giọng nam truyền cảm"
+        },
+        {
+          "value": "BV506_streaming",
+          "label": "Cô bé đáng yêu"
+        },
+        {
+          "value": "BV507_streaming",
+          "label": "Cậu bé đáng yêu"
+        },
+        {
+          "value": "BV072_streaming",
+          "label": "Female Voice (Indonesian)"
+        },
+        {
+          "value": "BV192_streaming",
+          "label": "Anisa"
+        },
+        {
+          "value": "BV191_streaming",
+          "label": "Cheryl"
+        },
+        {
+          "value": "BV540_streaming",
+          "label": "Desti"
+        },
+        {
+          "value": "BV190_streaming",
+          "label": "Dilan"
+        },
+        {
+          "value": "BV164_streaming",
+          "label": "Ervan"
+        },
+        {
+          "value": "BV162_streaming",
+          "label": "Kayla"
+        },
+        {
+          "value": "BV161_streaming",
+          "label": "Puspita"
+        },
+        {
+          "value": "BV160_streaming",
+          "label": "Reza"
+        },
+        {
+          "value": "ICL_id_male_uncle_hendra",
+          "label": "Hendra"
+        },
+        {
+          "value": "ICL_id_female_grandma_siti",
+          "label": "Siti"
+        },
+        {
+          "value": "ICL_id_female_hantuperempuan",
+          "label": "Hantu perempuan"
+        },
+        {
+          "value": "BV541_streaming",
+          "label": "Rini"
+        },
+        {
+          "value": "ICL_id_female_jannah_happy",
+          "label": "Jannah"
+        },
+        {
+          "value": "ICL_id_male_sad",
+          "label": "Arfan"
+        },
+        {
+          "value": "ICL_id_male_scared",
+          "label": "Bayu"
+        },
+        {
+          "value": "ICL_id_male_grandpa_sumarno",
+          "label": "Sumarno"
+        },
+        {
+          "value": "ICL_id_male_boy_budi",
+          "label": "Budi"
+        },
+        {
+          "value": "ICL_id_female_girl_dewi",
+          "label": "Dewi"
+        },
+        {
+          "value": "ICL_id_female_sickweak",
+          "label": "Sari"
+        },
+        {
+          "value": "ICL_id_female_icecold_kartika",
+          "label": "Kartika"
+        },
+        {
+          "value": "ICL_es_male_barney",
+          "label": "Khủng long vui vẻ"
+        },
+        {
+          "value": "ICL_es_male_elmo",
+          "label": "Con rối kỳ quặc"
+        },
+        {
+          "value": "ICL_es_female_dianpo",
+          "label": "Phù thủy ngổ ngáo"
+        },
+        {
+          "value": "ICL_es_male_dorado",
+          "label": "MC game"
+        },
+        {
+          "value": "ICL_es_female_tt_MarianaF",
+          "label": "Reina"
+        },
+        {
+          "value": "ICL_es_male_tt_GerardoQ",
+          "label": "Rayo"
+        },
+        {
+          "value": "ICL_es_male_tt_JuanZ",
+          "label": "Ruge"
+        },
+        {
+          "value": "ICL_es_male_tt_JuanJ",
+          "label": "Seba"
+        },
+        {
+          "value": "ICL_es_male_tt_JonnieVv",
+          "label": "Tiqui"
+        },
+        {
+          "value": "ICL_es_male_tt_EmanuelA",
+          "label": "Vivo"
+        },
+        {
+          "value": "ICL_mx_female_tt_carola",
+          "label": "Carola"
+        },
+        {
+          "value": "ICL_es_female_dianyingpeiyin",
+          "label": "Lồng tiếng nhẹ nhàng"
+        },
+        {
+          "value": "ICL_es_male_cixing",
+          "label": "Quý ông đào hoa"
+        },
+        {
+          "value": "ICL_es_male_taici",
+          "label": "Tío Gordito"
+        },
+        {
+          "value": "BV062_streaming",
+          "label": "Hombre Serio"
+        },
+        {
+          "value": "ICL_es_female_tt_AzulB",
+          "label": "Dulce"
+        },
+        {
+          "value": "ICL_es_male_tt_GerardoFCP",
+          "label": "Galo"
+        },
+        {
+          "value": "ICL_es_female_tt_RosaW",
+          "label": "Luna"
+        },
+        {
+          "value": "ICL_es_female_tt_Vivi",
+          "label": "Lia"
+        },
+        {
+          "value": "ICL_br_male_208M_VitorC2",
+          "label": "Tavinho"
+        },
+        {
+          "value": "ICL_br_female_217V_MichelleM",
+          "label": "Huấn luyện viên Zumba"
+        },
+        {
+          "value": "ICL_br_male_207M_RodrigoA2",
+          "label": "Zeca"
+        },
+        {
+          "value": "ICL_br_female_218F_GracianaC",
+          "label": "Quá kịch tính"
+        },
+        {
+          "value": "ICL_br_male_201M_CaioS",
+          "label": "Người chủ trì lễ hội"
+        },
+        {
+          "value": "ICL_br_male_206M_VitorC1",
+          "label": "Lucca"
+        },
+        {
+          "value": "ICL_br_male_210M_AlexN",
+          "label": "Láu lỉnh"
+        },
+        {
+          "value": "ICL_br_male_204M_RodrigoA1",
+          "label": "Rafa"
+        },
+        {
+          "value": "BV531_streaming",
+          "label": "Người đàn ông khỏe mạnh (Bồ Đào Nha)"
+        },
+        {
+          "value": "BV530_streaming",
+          "label": "Mulher Dinâmica"
+        },
+        {
+          "value": "ICL_br_male_202M_EduardoS",
+          "label": "Cậu bé vui tươi"
+        },
+        {
+          "value": "ICL_ja_female_laopopo",
+          "label": "Phù thủy tốt bụng"
+        },
+        {
+          "value": "ICL_jp_male_kenan",
+          "label": "Thám tử"
+        },
+        {
+          "value": "ICL_jp_female_tt_you",
+          "label": "Yukiko"
+        },
+        {
+          "value": "ICL_jp_female_jidongshaonv",
+          "label": "Yumi"
+        },
+        {
+          "value": "ICL_ja_female_kuaizui02",
+          "label": "Cô gái thuyết phục"
+        },
+        {
+          "value": "ICL_ja_female_shuanglang",
+          "label": "Cô nàng thư giãn"
+        },
+        {
+          "value": "ICL_ja_male_gaoxiao",
+          "label": "Người tường thuật phấn khích"
+        },
+        {
+          "value": "ICL_ja_male_gaoxiao02",
+          "label": "Người tường thuật bạo dạn"
+        },
+        {
+          "value": "BV428_streaming",
+          "label": "Thơ ca"
+        },
+        {
+          "value": "BV701_streaming",
+          "label": "Người suy nghĩ trầm lặng"
+        },
+        {
+          "value": "BV411_streaming",
+          "label": "Người kể chuyện 2"
+        },
+        {
+          "value": "BV007_streaming",
+          "label": "Quyến rũ"
+        },
+        {
+          "value": "BV405_streaming",
+          "label": "Người kể chuyện 1"
+        },
+        {
+          "value": "BV408_streaming",
+          "label": "Xuất thần"
+        },
+        {
+          "value": "BV425_streaming",
+          "label": "Lâm Đại Ngọc"
+        },
+        {
+          "value": "BV145_streaming",
+          "label": "Trích dẫn cảm xúc"
+        },
+        {
+          "value": "BV430_streaming",
+          "label": "Dung Ma Ma"
+        },
+        {
+          "value": "BV021_streaming",
+          "label": "Lè nhè"
+        },
+        {
+          "value": "BV213_streaming",
+          "label": "Giọng Quảng Tây"
+        },
+        {
+          "value": "BV144_streaming",
+          "label": "Gầm"
+        },
+        {
+          "value": "BV433_streaming",
+          "label": "Quảng cáo TV"
+        },
+        {
+          "value": "BV409_streaming",
+          "label": "Phim chính kịch"
+        },
+        {
+          "value": "BV063_streaming",
+          "label": "Điệp khúc cao độ"
+        },
+        {
+          "value": "BV050_streaming",
+          "label": "Anime thời thanh thiếu"
+        },
+        {
+          "value": "BV064_streaming",
+          "label": "Lolita"
+        },
+        {
+          "value": "BV567_streaming",
+          "label": "สุนิสา"
+        },
+        {
+          "value": "BV568_streaming",
+          "label": "นภา"
+        },
+        {
+          "value": "BV078_streaming",
+          "label": "Voix féminine"
+        },
+        {
+          "value": "BV068_streaming",
+          "label": "Female Voice (Russian)"
+        },
+        {
+          "value": "BV570_streaming",
+          "label": "Đàn ông (Ả Rập)"
+        }
+      ]
+    },
+    {
+      "name": "text",
+      "type": "string",
+      "required": true,
+      "description": "Văn bản",
+      "max": 5000
+    },
+    {
+      "name": "voice_2",
+      "type": "string",
+      "required": false,
+      "description": "Mã giọng khác (không bắt buộc) — Bỏ trống để dùng giọng đã chọn ở trên",
+      "max": 80
+    },
+    {
+      "name": "speed",
+      "type": "number",
+      "required": false,
+      "description": "Tốc độ — 0.7 = chậm, 1 = tự nhiên, 1.5 = nhanh",
+      "default": 1,
+      "min": 0.7,
+      "max": 1.5
+    }
+  ],
+  "queue": {
+    "processing": 0,
+    "waiting": 0
+  },
+  "eta_seconds": 6,
+  "available_servers": [
+    {
+      "server_id": "sv3",
+      "server_name": "SV3",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": true,
+      "model_id": "tts",
+      "name": "Giọng đọc CapCut Đa Ngôn Ngữ",
+      "min_price": 100,
+      "max_price": 100,
+      "created_at": "2026-10-29T14:21:14.817Z",
+      "updated_at": "2026-11-30T18:26:52.996Z",
+      "version_hash": "c1b8b423a367",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 6
+    },
+    {
+      "server_id": "sv22",
+      "server_name": "SV22",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "tts-2",
+      "name": "Giọng đọc AI & Phụ đề.SRT",
+      "min_price": 135,
+      "max_price": 135,
+      "created_at": "2026-11-26T05:23:09.841Z",
+      "updated_at": "2026-11-30T18:26:52.996Z",
+      "version_hash": "a9dcf3b43e3c",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 17
+    },
+    {
+      "server_id": "sv3",
+      "server_name": "SV3",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": true,
+      "model_id": "voice",
+      "name": "Giọng đọc AI Đa năng (248 giọng)",
+      "min_price": 270,
+      "max_price": 270,
+      "created_at": "2026-11-19T11:27:59.140Z",
+      "updated_at": "2026-11-30T18:26:52.996Z",
+      "version_hash": "3c76f9ebe30c",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 6
+    },
+    {
+      "server_id": "sv6",
+      "server_name": "SV6",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "tts-3",
+      "name": "Chuyển văn bản thành giọng nói",
+      "min_price": 368,
+      "max_price": 919,
+      "created_at": "2026-11-19T05:46:29.963Z",
+      "updated_at": "2026-11-30T14:16:48.656Z",
+      "version_hash": "3ff3a751c7fe",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 30
+    }
+  ]
+}

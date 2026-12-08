@@ -1,60 +1,93 @@
 # World, Cast, and Prop Design
 
-Reference module for Stage 3 of [`../SKILL.md`](../SKILL.md). Governs how characters, multi-angle environments, and focal props are built with `gflow` CLI and recorded in `<film>/bible.json` before shot compilation.
+Reference module for Stage 3 of [`../SKILL.md`](../SKILL.md). Governs how cast turnaround plates, multi-angle environment plates, and focal prop sheets are generated on nov.ai, indexed locally, and recorded in `<film>/bible.json` before shot compilation.
 
-See [`../../video-production/consistency.md`](../../video-production/consistency.md) for underlying calibration measurements.
+## 1. Paid Plate Generation and Media Indexing
 
-## 1. Deterministic Identity Resolution Ladder
+Every plate generated in Stage 3 is a paid nov.ai image call executed sequentially in the main session using the pinned image model (`models.json` `defaults.image`):
 
-Every recurring person in `bible.json["cast"]` must declare an explicit `rung` (`1`..`4`) and, whenever `rung > 1`, a non-empty `rung_blocker`:
-
-| Rung | Mechanism | Carries | When Allowed |
-|---|---|---|---|
-| `1` | Flow Character Entity (`--reference-entity <id> --reference-entity-name <Name>`) | Face, body turnaround, and bound Gemini voice | Default on Lane A (`labs.google`) |
-| `2` | Generated Character Turnaround Plate (`--ref plates/cast_turnaround_<n>.png`) | Face and outfit pixels only (no voice persistence) | Lane B (`flow.google.com`, where `character create` exits `7`) or paths rejecting entities |
-| `3` | Clean Frame Cut from Approved Take (`--ref plates/take_crop_<n>.png`) | Face plus source take lighting and grade | Emergency fallback when neither entity nor turnaround plate exists; inspect for letterbox bars first |
-| `4` | Prose Description Only | Generic archetype only; invents a new person each clip | Single-shot films only; **rejected by `compile_film.py` on multi-shot films** |
-
-## 2. Building Cast Entities and Costume States
-
-1. **Audition voices before creation (Lane A):**
+1. Follow the 8-step Paid Request Flow in [`../SKILL.md`](../SKILL.md) for each plate, passing `--id plate-<name> --kind plate` to [`../scripts/gate_state.py`](../scripts/gate_state.py) `log-submit`.
+2. In `autonomous` mode, quote planned plate costs (or the full film estimate), display the total VND quote, `--max-vnd`, and `get_balance`, obtain human confirmation, and run `gate_state.py confirm-estimate <film> --total-vnd <total_vnd>` before the first paid plate call.
+3. Never run two paid calls concurrently and never invoke nov.ai MCP tools inside a sub-agent.
+4. Download every succeeded plate immediately into `<film>/plates/<name>.png` because nov.ai output URLs expire.
+5. Index uploaded local reference files in `<film>/media.json` via [`../scripts/media_index.py`](../scripts/media_index.py):
    ```bash
-   gflow character voices --json
+   python3 skills/film-studio/scripts/media_index.py get <film> --path plates/workshop_wide.png
+   # On exit 3 (cache miss), upload with upload_media, then record:
+   python3 skills/film-studio/scripts/media_index.py add <film> --path plates/workshop_wide.png --url <https_url>
+   # If nov.ai rejects an expired URL, invalidate before uploading once again:
+   python3 skills/film-studio/scripts/media_index.py invalidate <film> --path plates/workshop_wide.png
    ```
-   Listen to `https://gstatic.com/aitestkitchen/voices/samples/<VoiceName>.wav` rather than relying on text labels alone.
-2. **Enforce adult gender nouns and zero age words:** Both `gender_noun` (`"a woman"`, `"a man"`) and `face_prompt` must include an explicit gender noun and zero numeric ages, age decades (`"in her thirties"`), or minor-adjacent words (`compile_film.py` rejects age phrasing).
-3. **Prevent `@Name` media picker collisions:** Flow's `@` picker searches characters and uploaded media together without ranking. Never include a Rung 1 character's name inside any plate or prop filename (`plates/workshop_wide.png` and `plates/cast_turnaround_01.png`, never `plates/mara_ref.png`). `compile_film.py` fails on any filename stem collision.
-4. **Repeat `wardrobe_token` verbatim:** Character entities lock facial structure reliably (9/11) and clothing weakly (4/11). Define a plain, print-free `wardrobe_token` (`"the olive linen apron over a plain charcoal shirt"`) and let `compile_film.py` inject it into every shot.
-5. **Model costume changes as separate entities sharing `base_character`:** Because an entity's body plate fixes its outfit, a character who changes wardrobe across scenes requires two `cast` entries (`Mara` and `Mara_coat`) with `"base_character": "Mara"`, **byte-identical** `face_prompt`, identical `voice`, and distinct `body_prompt` and `wardrobe_token`:
-   ```bash
-   gflow character create --project "$PROJECT_ID" --name "Mara" \
-     --face-prompt "a woman with silver-streaked dark hair in a low knot, dark eyes, plain background" \
-     --body-prompt "olive linen apron over a plain charcoal shirt, no print, no logo" \
-     --voice "Kore" --model nano2 --json > cast_mara.json
-   ```
+6. Never upload sensitive personal data, beneficiary data, or PHI as reference media.
+
+## 2. Building Cast Turnaround Plates and Costume States
+
+1. **Enforce adult gender nouns and zero age phrasing:** Both `gender_noun` (`"a woman"`, `"a man"`) and `face_prompt` must include an explicit adult gender word (`man`, `woman`, `male`, `female`, `gentleman`, `lady`) and zero numeric ages, decades (`"in her thirties"`), or minor-adjacent words. `compile_film.py` rejects age phrasing across `face_prompt`, `gender_noun`, and `body_prompt`.
+2. **Generate a clean reference plate per character state:** Generate one clear, neutral-lighting portrait/three-quarter plate per recurring character (`plate-cast-<slug>` -> `plates/cast_<slug>.png`) using the pinned image model, and record the relative path in `bible.cast.<name>.plate`.
+3. **Repeat `wardrobe_token` verbatim:** Video models hold faces better than complex clothing patterns. Define a plain, print-free `wardrobe_token` (`"the olive linen apron over a plain charcoal shirt"`) so `compile_film.py` injects identical wardrobe phrasing into every shot.
+4. **Model costume changes under `base_character`:** A character who changes outfit across scenes receives separate `cast` entries (`Mara`, `Mara_coat`) sharing `"base_character": "Mara"`, with **byte-identical** `face_prompt`, identical `voice_descriptor` and `voice_id`, and distinct `body_prompt`, `wardrobe_token`, and `plate`. Generate the secondary costume plate by referencing the uploaded base character plate URL under the image model's `image_param` so facial identity stays locked.
+5. **Lock voice metadata:**
+   - For `voiceover_post`: set `voice_id` to an exact entry from the pinned voice model's `voice_options` in `<film>/models.json`.
+   - For `native_dialogue`: set `voice_descriptor` to a concrete, repeatable vocal specification (timbre, register, cadence, diction) that `compile_film.py` injects verbatim into every spoken shot of that speaker.
 
 ## 3. Anchor-Chained Environment Plates
 
-Independent `t2i` calls from the same room description invent incompatible rooms. Build every multi-angle location serially with `nano2` (daily quota, zero video credits):
+Independent text-to-image calls from the same room description invent incompatible rooms. Build every multi-angle location serially:
 
-1. **Anchor wide plate (`t2i`, geometry only, zero people):**
-   ```bash
-   gflow image t2i "quiet watchmaker studio, oak workbench center, brass lamp screen-left, tall rain window screen-right, empty room, no people, full-frame 16:9 image filling the entire frame edge to edge, no bars, no border" \
-     --model nano2 --aspect 16:9 --project "$PROJECT_ID" --out-file <film>/plates/workshop_wide.png --json
-   ```
-2. **Chained reverse and detail angles (`i2i --ref <anchor>`, never a second `t2i`):**
-   ```bash
-   gflow image i2i "same watchmaker studio viewed from screen-right looking back toward the screen-left watchmaker chair and brass lamp, empty room, no people" \
-     --ref <film>/plates/workshop_wide.png --model nano2 --aspect 16:9 --project "$PROJECT_ID" \
-     --out-file <film>/plates/workshop_rev.png --json
-   ```
-3. **Cover every visible sub-region:** Supply dedicated chained plates for display cases, drawers, or doorways the camera looks into so `r2v` never invents unseen geometry mid-shot.
-4. **Pair with a verbatim `geometry` paragraph:** Record a fixed left-to-right spatial inventory in `bible.locations.<loc>.geometry` naming furniture, doors/windows, light source direction, and who owns screen-left. `compile_film.py` copies `geometry` byte-for-byte into every shot in that location.
+1. **Anchor wide plate (`plate-<loc>-wide`, geometry only, zero people):** Generate the primary establishing view first with the full-frame edge-to-edge framing cue (`"full-frame <aspect> image filling the entire frame edge to edge, no bars, no border"`), empty room, no people, and save to `<film>/plates/<loc>_wide.png`.
+2. **Anchor-chained reverse and detail angles (`plate-<loc>-<angle>`):** Upload `<film>/plates/<loc>_wide.png` via `upload_media`, index it with `media_index.py add`, and pass that URL under the pinned image model's `image_param` to generate each reverse or detail angle (`plates/<loc>_rev.png`, `plates/<loc>_detail.png`). Never generate a reverse angle as an unanchored text-only image call.
+3. **Cover every visible sub-region:** Generate chained detail plates for display cases, benches, drawers, or doorways the camera looks into so video generation does not invent unseen geometry mid-shot.
+4. **Pair with a verbatim `geometry` paragraph:** Record a fixed left-to-right spatial inventory in `bible.locations.<loc>.geometry` naming furniture, doors/windows, light-source side, and who owns screen-left. `compile_film.py` copies `geometry` verbatim into every shot in that location.
 
 ## 4. Scale-Anchored Prop Sheets
 
-Create a dedicated sheet in `bible.json["props"]` for any object that drives plot mechanics, is counted, or receives a close-up:
+Create a dedicated entry in `bible.json["props"]` and generate a prop plate (`plate-prop-<name>` -> `plates/prop_<name>.png`) for any object that drives plot mechanics, is counted, or receives a close-up:
 
-- **Fill the frame alongside a physical scale anchor:** Include `"beside an adult hand on the oak bench edge"` in `scale_anchor` so upload compression preserves detail and Veo does not render handheld items giant.
-- **Blank surfaces by default (`has_text: false`):** Any sign, label, book cover, or dial described with words will hallucinate garbled text unless `has_text: true` is paired with a straight-on `glyph_master` image path. Prefer communicating state changes through object form or color rather than text.
-- **State-keyed sheets:** A prop with two distinct visual states (sealed vs broken, open vs closed) gets two entries (`chronometer_open`, `chronometer_closed`) when separate shots start in each state.
+- **Fill the frame alongside a physical scale anchor:** Populate `scale_anchor` (for example `"beside an adult hand on the oak bench edge"`) so handheld items hold true scale in video clips.
+- **Blank surfaces by default (`has_text: false`):** Text described in prose often renders garbled. Keep props blank (`has_text: false`) unless readable text is essential; if `has_text: true`, provide a straight-on `glyph_master` image path (`compile_film.py` rejects `has_text: true` without `glyph_master`).
+- **State-keyed sheets:** Separate distinct object states (sealed vs broken, open vs closed) into two entries (`chronometer_open`, `chronometer_closed`) when shots start in different states.
+
+## 5. Canonical `<film>/bible.json` Layout
+
+```json
+{
+  "style_tokens": "warm tungsten key, deep slate shadows, natural skin texture",
+  "avoid_tokens": ["border", "letterbox bars", "vignette", "frame edges", "text overlay", "watermark"],
+  "locations": {
+    "workshop": {
+      "description": "quiet watchmaker studio at night",
+      "geometry": "oak workbench spanning center-left to center-right, brass lamp on screen-left corner, tall rain-streaked window on screen-right wall, Mara seated screen-left",
+      "anchor_plate": "plates/workshop_wide.png",
+      "plates": {
+        "wide": "plates/workshop_wide.png",
+        "reverse": "plates/workshop_rev.png"
+      },
+      "lighting_states": {
+        "lamp_warm": "steady warm tungsten glow from the desk lamp on screen-left, dark window behind"
+      }
+    }
+  },
+  "cast": {
+    "Mara": {
+      "base_character": "Mara",
+      "gender_noun": "a woman",
+      "face_prompt": "a woman with silver-streaked dark hair in a low knot, dark eyes, plain background",
+      "body_prompt": "olive linen apron over a plain charcoal shirt, no print, no logo",
+      "wardrobe_token": "the olive linen apron over a plain charcoal shirt",
+      "plate": "plates/cast_mara.png",
+      "voice_descriptor": "warm alto, unhurried cadence, quiet crisp diction",
+      "voice_id": "<exact voice_id from pinned voice model>"
+    }
+  },
+  "props": {
+    "chronometer": {
+      "description": "brushed brass marine chronometer with a blank ivory dial",
+      "sheet": "plates/prop_chronometer.png",
+      "scale_anchor": "beside an adult hand on the oak bench edge",
+      "has_text": false,
+      "glyph_master": ""
+    }
+  },
+  "setups": {}
+}
+```
