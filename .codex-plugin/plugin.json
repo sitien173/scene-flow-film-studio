@@ -1,7 +1,7 @@
 {
   "name": "film-studio",
   "description": "Direct and produce multi-shot AI films with the nov.ai MCP server: script breakdown, directorial vision, world and cast design, cinematic shot selection, VND spend gates, QA, and assembly.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": "https://github.com/sitien173/scene-flow-film-studio",
   "license": "Apache-2.0",
   "skills": "./skills/",

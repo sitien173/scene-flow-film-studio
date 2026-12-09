@@ -1,6 +1,6 @@
 {
   "name": "film-studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Direct and produce multi-shot AI films with the nov.ai MCP server: script breakdown, directorial vision, world and cast design, cinematic shot selection, VND spend gates, QA, and assembly.",
   "keywords": [
     "pi-package",
