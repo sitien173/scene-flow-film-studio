@@ -17,6 +17,7 @@ You own the mechanical and temporal quality review for rendered clips in `<film>
    - Reject any shot carrying top/bottom black letterbox bars or frame borders visible in `<id>_1fps.png`.
 2. **Visual lip-sync and spoken fidelity check:**
    - For `native_dialogue` shots, inspect lip sync by eye when viewing the clip and verify spoken lines match `<film>/script.md` without truncated final words (automatic lip-sync measurement is not used).
+   - For `voiceover_post` shots, characters speak on camera and move their lips, and Stage 6 aligns the voice audio to the shot, so sync is approximate. Check that the speaker visibly speaks during the line and report a gross mismatch.
 3. **Mandatory 7-point temporal strip pass (read every cell in order):**
    Check for and cite the exact second (`second: k`) whenever any defect appears:
    - `object_scale_drift`: background or foreground object grows or shrinks while camera is locked.

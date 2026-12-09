@@ -27,11 +27,19 @@ GATE_FILES: dict[str, tuple[str, ...]] = {
     "shots": ("script.md", "treatment.md", "bible.json", "shots.json", "models.json"),
     "canary": ("script.md", "treatment.md", "bible.json", "shots.json", "models.json"),
 }
+GATE_PREREQS: dict[str, tuple[str, ...]] = {
+    "script": (),
+    "vision": ("script",),
+    "shots": ("script", "vision"),
+    "canary": ("shots",),
+}
+DIGEST_GATES = frozenset({"shots", "canary"})
 MAX_REROLLS = 2
 ACTIVE_SUBMIT_STATES = ("pending", "created", "timeout_reconcile")
 VALID_KINDS = ("video", "image", "voice", "plate")
 VALID_RESULT_STATES = ("succeeded", "failed", "cancelled", "timeout_reconcile")
 HEX_RE = re.compile(r"^[0-9a-fA-F]+$")
+SHA256_HEX_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 
 def sha256_file(path: Path) -> str:
@@ -132,10 +140,158 @@ def _latest_submit(submits: list[dict], req_id: str) -> dict | None:
     return None
 
 
+def _import_compile_film():
+    import compile_film
+
+    return compile_film
+
+
+def _compile_requests_or_error(film_dir: Path) -> tuple[str | None, list[dict] | None, str | None]:
+    compile_film = _import_compile_film()
+    try:
+        digest, requests = compile_film.compile_request_set(film_dir)
+    except compile_film.CompileFailure as exc:
+        first_err = exc.errors[0] if exc.errors else str(exc)
+        return None, None, f"compile failed ({first_err})"
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        return None, None, f"compile failed ({exc})"
+    return digest, requests, None
+
+
+def _build_requests_digest_or_error(film_dir: Path) -> tuple[str | None, str | None]:
+    req_path = film_dir / "build" / "requests.json"
+    try:
+        if not req_path.is_file():
+            return None, "missing build/requests.json; run compile_film.py first"
+        doc = json.loads(req_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return None, f"invalid build/requests.json ({exc})"
+    if not isinstance(doc, dict) or not isinstance(doc.get("requests"), list):
+        return None, "invalid build/requests.json (missing requests list)"
+    reqs = doc["requests"]
+    for item in reqs:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("id"), str)
+            or not isinstance(item.get("hash"), str)
+        ):
+            return None, "invalid build/requests.json (request entry missing string id or hash)"
+    compile_film = _import_compile_film()
+    return compile_film.compute_request_digest(reqs), None
+
+
+def _evaluate_gate_check(film_dir: Path, prod: dict, gate: str) -> tuple[bool, dict, str]:
+    entry = (prod.get("gates") or {}).get(gate)
+    if not isinstance(entry, dict):
+        return (
+            False,
+            {"gate": gate, "status": "open", "reason": "not yet approved"},
+            f"gate {gate} OPEN: not yet approved",
+        )
+
+    stale: list[str] = []
+    expected_files = entry.get("files") if isinstance(entry.get("files"), dict) else {}
+    checked_rels: set[str] = set()
+    for rel in GATE_FILES[gate]:
+        checked_rels.add(rel)
+        expected = expected_files.get(rel)
+        target = film_dir / rel
+        if expected is None or not target.is_file() or sha256_file(target) != expected:
+            stale.append(rel)
+    for rel, expected in expected_files.items():
+        if rel in checked_rels:
+            continue
+        target = film_dir / rel
+        if not target.is_file() or sha256_file(target) != expected:
+            stale.append(rel)
+
+    if stale:
+        reason = f"modified {', '.join(stale)}"
+        return (
+            False,
+            {"gate": gate, "status": "open", "stale_files": stale, "reason": reason},
+            f"gate {gate} OPEN: {reason}",
+        )
+
+    if gate in DIGEST_GATES:
+        expected_digest = entry.get("request_digest")
+        if not isinstance(expected_digest, str) or not expected_digest:
+            reason = "missing request_digest in gate record"
+            return (
+                False,
+                {"gate": gate, "status": "open", "reason": reason},
+                f"gate {gate} OPEN: {reason}",
+            )
+        current_digest, _, comp_err = _compile_requests_or_error(film_dir)
+        if comp_err is not None or current_digest is None:
+            reason = comp_err or "compile failed"
+            return (
+                False,
+                {"gate": gate, "status": "open", "reason": reason},
+                f"gate {gate} OPEN: {reason}",
+            )
+        if current_digest != expected_digest:
+            reason = (
+                f"request_digest mismatch (approved={expected_digest[:12]}, current={current_digest[:12]})"
+            )
+            return (
+                False,
+                {
+                    "gate": gate,
+                    "status": "open",
+                    "reason": reason,
+                    "expected_request_digest": expected_digest,
+                    "current_request_digest": current_digest,
+                },
+                f"gate {gate} OPEN: {reason}",
+            )
+        build_digest, build_err = _build_requests_digest_or_error(film_dir)
+        if build_err is not None or build_digest is None:
+            reason = build_err or "missing build/requests.json"
+            return (
+                False,
+                {"gate": gate, "status": "open", "reason": reason},
+                f"gate {gate} OPEN: {reason}",
+            )
+        if build_digest != current_digest:
+            reason = (
+                f"stale build/requests.json: request_digest mismatch "
+                f"(build={build_digest[:12]}, current={current_digest[:12]})"
+            )
+            return (
+                False,
+                {
+                    "gate": gate,
+                    "status": "open",
+                    "reason": reason,
+                    "expected_request_digest": expected_digest,
+                    "current_request_digest": current_digest,
+                    "build_request_digest": build_digest,
+                },
+                f"gate {gate} OPEN: {reason}",
+            )
+        return (
+            True,
+            {"gate": gate, "status": "approved", "request_digest": current_digest},
+            f"gate {gate} OK",
+        )
+
+    return True, {"gate": gate, "status": "approved"}, f"gate {gate} OK"
+
+
 def cmd_approve(args: argparse.Namespace) -> int:
     film_dir = args.film_dir.resolve()
     with production_lock(film_dir):
         prod_path, prod = load_prod(film_dir)
+        for prereq in GATE_PREREQS[args.gate]:
+            ok, _, reason_text = _evaluate_gate_check(film_dir, prod, prereq)
+            if not ok:
+                print(
+                    f"error: cannot approve gate '{args.gate}': prerequisite gate '{prereq}' is open ({reason_text})",
+                    file=sys.stderr,
+                )
+                return 1
+
         hashes: dict[str, str] = {}
         for rel in GATE_FILES[args.gate]:
             target = film_dir / rel
@@ -144,18 +300,56 @@ def cmd_approve(args: argparse.Namespace) -> int:
                 return 1
             hashes[rel] = sha256_file(target)
 
-        if args.gate == "canary":
-            passed = [s for s, v in prod.get("qa_verdicts", {}).items() if v.get("status") == "pass"]
-            if not passed:
-                print("error: cannot approve gate 'canary' without at least one QA-passed shot", file=sys.stderr)
+        request_digest: str | None = None
+        if args.gate in DIGEST_GATES:
+            request_digest, compiled_requests, comp_err = _compile_requests_or_error(film_dir)
+            if comp_err is not None or request_digest is None or compiled_requests is None:
+                print(
+                    f"error: cannot approve gate '{args.gate}': {comp_err or 'compile failed'}",
+                    file=sys.stderr,
+                )
+                return 1
+            build_digest, build_err = _build_requests_digest_or_error(film_dir)
+            if build_err is not None or build_digest is None:
+                print(
+                    f"error: cannot approve gate '{args.gate}': {build_err or 'missing build/requests.json'}",
+                    file=sys.stderr,
+                )
+                return 1
+            if build_digest != request_digest:
+                print(
+                    f"error: cannot approve gate '{args.gate}': stale build/requests.json "
+                    f"(build={build_digest[:12]}, current={request_digest[:12]}); run compile_film.py first",
+                    file=sys.stderr,
+                )
                 return 1
 
-        prod.setdefault("gates", {})[args.gate] = {
+            if args.gate == "canary":
+                compile_film = _import_compile_film()
+                done_videos = [
+                    req["id"]
+                    for req in compiled_requests
+                    if req.get("kind") == "video" and compile_film.is_request_done(film_dir, req, prod)
+                ]
+                if not done_videos:
+                    print(
+                        "error: cannot approve gate 'canary' without at least one done video request in the current compiled set",
+                        file=sys.stderr,
+                    )
+                    return 1
+
+        gate_entry: dict[str, object] = {
             "files": hashes,
             "approved_at": now_utc(),
         }
+        if request_digest is not None:
+            gate_entry["request_digest"] = request_digest
+        prod.setdefault("gates", {})[args.gate] = gate_entry
         save_prod(prod_path, prod)
-    out = {"gate": args.gate, "status": "approved", "files": hashes}
+
+    out: dict[str, object] = {"gate": args.gate, "status": "approved", "files": hashes}
+    if request_digest is not None:
+        out["request_digest"] = request_digest
     print(json.dumps(out, indent=2) if args.as_json else f"approved gate {args.gate}")
     return 0
 
@@ -163,31 +357,14 @@ def cmd_approve(args: argparse.Namespace) -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     film_dir = args.film_dir.resolve()
     _, prod = load_prod(film_dir)
-    entry = prod.get("gates", {}).get(args.gate)
-    if not entry:
-        msg = {"gate": args.gate, "status": "open", "reason": "not yet approved"}
-        print(
-            json.dumps(msg, indent=2) if args.as_json else f"gate {args.gate} OPEN: not yet approved",
-            file=sys.stderr if not args.as_json else sys.stdout,
-        )
-        return 1
-
-    stale: list[str] = []
-    for rel, expected in entry.get("files", {}).items():
-        target = film_dir / rel
-        if not target.is_file() or sha256_file(target) != expected:
-            stale.append(rel)
-
-    if stale:
-        msg = {"gate": args.gate, "status": "open", "stale_files": stale}
+    ok, payload, text_msg = _evaluate_gate_check(film_dir, prod, args.gate)
+    if not ok:
         if args.as_json:
-            print(json.dumps(msg, indent=2))
+            print(json.dumps(payload, indent=2))
         else:
-            print(f"gate {args.gate} OPEN: modified {', '.join(stale)}", file=sys.stderr)
+            print(text_msg, file=sys.stderr)
         return 1
-
-    out = {"gate": args.gate, "status": "approved"}
-    print(json.dumps(out, indent=2) if args.as_json else f"gate {args.gate} OK")
+    print(json.dumps(payload, indent=2) if args.as_json else text_msg)
     return 0
 
 
@@ -226,6 +403,9 @@ def cmd_log_submit(args: argparse.Namespace) -> int:
             return 2
         if not HEX_RE.fullmatch(args.request_hash):
             print("error: --request-hash must be a non-empty hex string", file=sys.stderr)
+            return 2
+        if args.source_sha256 is not None and not SHA256_HEX_RE.fullmatch(args.source_sha256):
+            print("error: --source-sha256 must be 64 hex characters", file=sys.stderr)
             return 2
         if args.quoted_vnd < 0:
             print("error: --quoted-vnd must be non-negative", file=sys.stderr)
@@ -302,6 +482,8 @@ def cmd_log_submit(args: argparse.Namespace) -> int:
             "refunded": False,
             "submitted_at": now_utc(),
         }
+        if args.source_sha256 is not None:
+            record["source_sha256"] = args.source_sha256
         prod.setdefault("submits", []).append(record)
         save_prod(prod_path, prod)
     print(json.dumps(record, indent=2) if args.as_json else idempotency_key)
@@ -410,6 +592,7 @@ def cmd_record_result(args: argparse.Namespace) -> int:
         if args.note:
             target_rec["note"] = args.note
 
+        target_rec["qa_status"] = args.qa_status
         if args.qa_status != "unset":
             prod.setdefault("qa_verdicts", {})[req_id] = {
                 "status": args.qa_status,
@@ -428,6 +611,7 @@ def cmd_record_result(args: argparse.Namespace) -> int:
             "refunded": bool(target_rec.get("refunded", False)),
             "spent_vnd": prod["spent_vnd"],
             "rerolls": succeeded_count,
+            "qa_status": target_rec["qa_status"],
         }
     print(
         json.dumps(out, indent=2)
@@ -465,6 +649,7 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("--kind", choices=VALID_KINDS, required=True)
     pl.add_argument("--request-hash", required=True)
     pl.add_argument("--quoted-vnd", type=int, required=True)
+    pl.add_argument("--source-sha256", default=None)
     pl.add_argument("--json", action="store_true", dest="as_json")
     pl.set_defaults(func=cmd_log_submit)
 

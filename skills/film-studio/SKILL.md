@@ -39,7 +39,7 @@ Dispatch file-only role sub-agents when the host provides sub-agent tools; other
 
 Every paid generation (Stage 3 plates, Stage 5 start frames, video clips, and voiceover audio) follows this exact 8-step sequence in the main session:
 
-1. **Resolve inputs and reference URLs:** Read one entry from `<film>/build/requests.json` (or prepare a Stage 3 plate request with ID `plate-<name>`, kind `plate`, and a deterministic hex hash of its inputs). For each local reference file, run:
+1. **Resolve inputs and reference URLs:** In Stage 5, take the ID to shoot only from fresh `pending_ids` stdout returned by `python3 skills/film-studio/scripts/compile_film.py <film_dir> --check-only --json`, and use `<film>/build/requests.json` only to look up that ID's compiled request payload (and its `hash` field as `--request-hash`). For Stage 3 plates (which are not in `build/requests.json`), prepare a plate request with ID `plate-<name>`, kind `plate`, and a deterministic hex hash of its inputs as `--request-hash`. For each local reference file, run:
    ```bash
    python3 skills/film-studio/scripts/media_index.py get <film_dir> --path <rel_path>
    ```
@@ -49,9 +49,10 @@ Every paid generation (Stage 3 plates, Stage 5 start frames, video clips, and vo
    ```bash
    python3 skills/film-studio/scripts/gate_state.py log-submit <film_dir> \
      --id <req_id> --kind <video|image|voice|plate> \
-     --request-hash <hex_hash> --quoted-vnd <quote_vnd> --json
+     --request-hash <hex_hash> --quoted-vnd <quote_vnd> \
+     [--source-sha256 <clip_sha256>] --json
    ```
-   `log-submit` verifies that `spent_vnd` plus open pending quotes plus the new quote stays within `budget_ceiling_vnd` and `confirmed_estimate_vnd`, checks `MAX_REROLLS = 2`, ensures no active submit exists for `<req_id>`, and outputs the idempotency key `<film_uid>-<id>-<hash12>-a<attempt>` (`hash12` is the first 12 hex characters of the compiled request hash computed from local file SHA-256 values, never upload URLs).
+   For Stage 5 requests, pass the request's `hash` from `build/requests.json` as `--request-hash`; for Stage 3 plates (which are not in `build/requests.json`), pass the deterministic hex hash of the plate's inputs from step 1. For a `chain` submit, also pass `--source-sha256 <sha256 of clips/<chain_from>.mp4>` (64 hex characters) so the ledger binds the submit to the current upstream clip bytes. `log-submit` verifies that `spent_vnd` plus open pending quotes plus the new quote stays within `budget_ceiling_vnd` and `confirmed_estimate_vnd`, checks `MAX_REROLLS = 2`, ensures no active submit exists for `<req_id>`, and outputs the idempotency key `<film_uid>-<id>-<hash12>-a<attempt>` (`hash12` is the first 12 hex characters of the compiled request hash computed from local file SHA-256 values, never upload URLs).
 4. **Create generation:** Call `create_generation` with the pinned `model`, pinned `server_id`, `strict: true`, the returned `idempotency_key`, and the request params (placing resolved reference URLs under the model's `image_param`).
 5. **Record actual create cost:**
    ```bash
@@ -67,7 +68,7 @@ Every paid generation (Stage 3 plates, Stage 5 start frames, video clips, and vo
      [--refunded] [--generation-id <gen_id>] [--output-path <rel_path>] \
      [--qa-status <unset|pass|fail>] [--note "<note>"] --json
    ```
-   When `refunded` is true on a `failed` or `cancelled` reply, pass `--refunded` so the ledger subtracts `charged_vnd` from `spent_vnd`. Because `record-result` closes an attempt into a final state, run clip QA on video shots before recording `succeeded` with `--qa-status pass|fail`.
+   When `refunded` is true on a `failed` or `cancelled` reply, pass `--refunded` so the ledger subtracts `charged_vnd` from `spent_vnd`. Because `record-result` closes an attempt into a final state and stores `qa_status` on the submit record as well as in `qa_verdicts`, run clip QA on video shots before recording `succeeded` with `--qa-status pass|fail`. After a QA failure (`--qa-status fail`), the shot stays in `pending_ids`; no recompile is needed unless an upstream input changes.
 
 ## Spend Approval, Voice Policy, and Shot Modes
 
@@ -77,7 +78,7 @@ Every paid generation (Stage 3 plates, Stage 5 start frames, video clips, and vo
   ```
   If a reroll or re-quote pushes projected spend above `confirmed_estimate_vnd`, `log-submit` exits `45`; stop and ask a human for a new confirmation via `confirm-estimate`. In `gated` mode, stage approvals apply, and `budget_ceiling_vnd` applies whenever `--max-vnd` is set.
 - **Voice policy:**
-  - `voiceover_post` (default): Dialogue is generated through a pinned nov.ai voice model (`models.json` `defaults.voice`) via the same VND ledger (the compiler emits `<sid>-vo01`, ... `voice` requests using each speaker's `voice_id`), and mixed locally at Stage 6. Video models exposing an `audio` param receive `audio: false`.
+  - `voiceover_post` (default): Dialogue is generated through a pinned nov.ai voice model (`models.json` `defaults.voice`) via the same VND ledger (the compiler emits `<sid>-vo01`, ... `voice` requests using each speaker's `voice_id`), and mixed locally at Stage 6. In `voiceover_post`, characters speak on camera and move their lips. The video prompt keeps the spoken line, and video models exposing an `audio` param receive `audio: false`. Stage 6 aligns the voice audio to the shot. Sync is approximate.
   - `native_dialogue`: Allowed when on-camera speech is required. Each speaking character in `bible.json` carries a verbatim `voice_descriptor` that `compile_film.py` injects identically into every spoken shot of that character. Warn the filmmaker in Stage 2 that voices can drift across clips in `native_dialogue`.
   - `silent_strip`: Visual-only cut; Stage 6 strips any audio stream with `ffmpeg -an`.
 - **Shot modes:** `t2v`, `r2v`, `i2v`, `composited_i2v`, and `chain`. The `extend` mode is not supported. A `chain` shot extracts the last frame of the `chain_from` clip locally with `ffmpeg` (`plates/<id>_start.png`), uploads it, and submits an `i2v` request from that frame.
@@ -102,7 +103,7 @@ Enforce stage progression through [`scripts/gate_state.py`](scripts/gate_state.p
 
 ### Stage 0: Intake, Model Pinning, and Project Scaffold
 1. Collect premise, deliverable purpose, aspect (`16:9` or `9:16`), target runtime, `audio_mode` (`voiceover_post` default, `native_dialogue`, or `silent_strip`), `captions` (`none`, `burned_in`, or `sidecar_srt`), and execution `mode` (`gated` default, or `autonomous` requiring an explicit positive `--max-vnd <N>`).
-2. Read MCP tool schemas, call `get_balance` to check VND balance, and call `list_models` to select video, image, and (for `voiceover_post`) voice models.
+2. Read MCP tool schemas, call `get_balance` to check VND balance, and call `list_models` to select video, image, and (for `voiceover_post`) voice models. Pick a voice model and a `voice_id` that support the dialogue language.
 3. Call `get_model` for each chosen model with a pinned `server_id` (never `"auto"`).
 4. Write `<film>/models.json` in the exact shape that `compile_film.py` reads:
    ```json
@@ -141,19 +142,24 @@ Enforce stage progression through [`scripts/gate_state.py`](scripts/gate_state.p
 
 ### Stage 2: Directorial Vision (Gate 2)
 1. Read [`references/directorial-vision.md`](references/directorial-vision.md). Dispatch `director` (or follow `agents/director.md` inline) to write `<film>/treatment.md` and initialize `<film>/bible.json` with dramatic thesis, optical and color tokens, verbatim location geometry, discrete static `lighting_states`, and voice strategy (`voice_id` for `voiceover_post`; verbatim `voice_descriptor` plus an explicit cross-clip voice drift warning for `native_dialogue`).
-2. In `gated` mode, pause for filmmaker sign-off on `treatment.md`; then lock Gate 2:
+2. Run [`scripts/compile_film.py`](scripts/compile_film.py) in bible-only preflight mode and fix every `COMPILE ERROR` before Gate 2 approval:
+   ```bash
+   python3 skills/film-studio/scripts/compile_film.py <film_dir> --bible-only
+   ```
+3. In `gated` mode, pause for filmmaker sign-off on `treatment.md`; once `--bible-only` exits `0`, lock Gate 2:
    ```bash
    python3 skills/film-studio/scripts/gate_state.py approve <film_dir> --gate vision
    ```
-   Completion criterion: `gate_state.py check <film_dir> --gate vision` exits `0`.
+   Completion criterion: `compile_film.py <film_dir> --bible-only` and `gate_state.py check <film_dir> --gate vision` both exit `0`.
 
 ### Stage 3: World, Cast, and Prop Assets
-1. Read [`references/world-and-cast.md`](references/world-and-cast.md). Build all visual anchors sequentially in the main session through the 8-step Paid Request Flow using the pinned image model (`--id plate-<name> --kind plate`), confirming estimated VND spend first if in `autonomous` mode:
-   - **Cast:** Generate turnaround plates (`plates/cast_<name>.png`) with adult gender nouns and zero age phrasing. Costume states share `base_character`, byte-identical `face_prompt`, and anchor-referenced turnaround plates.
+1. Read [`references/world-and-cast.md`](references/world-and-cast.md). Run `python3 skills/film-studio/scripts/compile_film.py <film_dir> --bible-only` and require exit `0` before the first paid plate call.
+2. Build all visual anchors sequentially in the main session through the 8-step Paid Request Flow using the pinned image model (`--id plate-<name> --kind plate`), confirming estimated VND spend first if in `autonomous` mode:
+   - **Cast:** Generate turnaround plates (`plates/cast_<name>.png`) with an adult descriptor word (`man`, `woman`, `male`, `female`, `gentleman`, `lady`, or `adult`, for example `a non-binary adult`) in both `gender_noun` and `face_prompt`, and zero age phrasing. Costume states share `base_character`, byte-identical `face_prompt`, identical `voice_id` and `voice_descriptor`, and anchor-referenced turnaround plates.
    - **Locations:** Generate one anchor wide plate first (empty room, no people), upload it via `upload_media` and `media_index.py add`, then generate each reverse or detail plate referencing that anchor URL.
    - **Props:** Generate blank, scale-anchored prop sheets (`plates/prop_<name>.png`).
-2. Record every `plates/*.png` path, `voice_id` / `voice_descriptor`, and prop metadata in `<film>/bible.json`.
-   Completion criterion: Every cast, location, and prop plate referenced in `bible.json` exists on disk.
+3. Record every `plates/*.png` path, `voice_id` / `voice_descriptor`, and prop metadata in `<film>/bible.json`, then rerun `python3 skills/film-studio/scripts/compile_film.py <film_dir> --bible-only` and require exit `0`.
+   Completion criterion: Every cast, location, and prop plate referenced in `bible.json` exists on disk and `compile_film.py <film_dir> --bible-only` exits `0`.
 
 ### Stage 4: Cinematic Language, Shot Selection, and Compilation (Gate 3)
 1. Read [`references/cinematic-language.md`](references/cinematic-language.md). Dispatch `cinematographer` (or follow `agents/cinematographer.md` inline) to author `bible.json["setups"]` and `<film>/shots.json` with 180-degree `axis_owner`, named setups, motivated camera moves, and nov.ai mode routing (`t2v`, `r2v`, `i2v`, `composited_i2v`, `chain`).
@@ -161,23 +167,23 @@ Enforce stage progression through [`scripts/gate_state.py`](scripts/gate_state.p
    ```bash
    python3 skills/film-studio/scripts/compile_film.py <film_dir> --json
    ```
-   `compile_film.py` writes `<film>/build/prompts/<id>.txt`, `<film>/build/model_constraints.json`, and `<film>/build/requests.json`, and returns `shot_count`, `request_count`, `rebill_count`, `rebill_ids`, and `defaulted_params`. Fix every `COMPILE ERROR` and review `defaulted_params` before proceeding.
-3. In `gated` mode, pause for filmmaker approval of `shots.json`, plates, `defaulted_params`, and `rebill_ids`; then lock Gate 3:
+   `compile_film.py` writes `<film>/build/prompts/<id>.txt`, `<film>/build/model_constraints.json`, and `<film>/build/requests.json`, and returns `shot_count`, `request_count`, `rebill_count`, `rebill_ids`, `pending_count`, `pending_ids`, and `defaulted_params`. Fix every `COMPILE ERROR` and review `defaulted_params` before proceeding.
+3. In `gated` mode, pause for filmmaker approval of `shots.json`, plates, `defaulted_params`, and `rebill_ids` (`rebill_ids` is the Gate 3 change diff only; Stage 5 shoots `pending_ids`); then lock Gate 3 (requires prerequisite gates `script` and `vision` to pass `check`, and binds the compiled request set via `request_digest`):
    ```bash
    python3 skills/film-studio/scripts/gate_state.py approve <film_dir> --gate shots
    ```
    Completion criterion: `compile_film.py` and `gate_state.py check <film_dir> --gate shots` both exit `0`.
 
 ### Stage 5: Canary Shoot and Sequential Batch Generation (Gate 4)
-1. **Model drift check:** Before any Stage 5 paid call, call `get_model` again for every pinned model in `<film>/models.json`. If any `version_hash` changed, capture the updated model entry into `models.json` and re-compile; changing `models.json` reopens Gate 3 (`shots`), which must be re-approved before shooting.
-2. **Quote and spend confirmation:** Run `estimate_price` across `rebill_ids` in `<film>/build/requests.json`. In `autonomous` mode (or if projected spend exceeds `confirmed_estimate_vnd`), show the total VND quote, `--max-vnd` ceiling, and `get_balance`, obtain human confirmation, and run `gate_state.py confirm-estimate <film_dir> --total-vnd <total_vnd>`.
-3. **Canary shot first:** Execute only the first representative dialogue or hero-prop shot (plus its `depends_on` image start frame for `composited_i2v`) through the 8-step Paid Request Flow.
-4. **Canary QA:** Run [`scripts/clip_check.py`](scripts/clip_check.py) on `<film_dir>/clips`, dispatch `qa-reviewer` (or follow `agents/qa-reviewer.md` inline) to inspect `clip_check.json` and `<id>_1fps.png` across all 7 temporal defect classes (checking lip sync by eye), write `<film_dir>/qa/verdicts.json`, and record the result via `gate_state.py record-result <film_dir> --id <id> --state succeeded --output-path clips/<id>.mp4 --qa-status pass|fail`.
-5. In `gated` mode, pause for filmmaker approval of the canary clip, then lock Gate 4:
+1. **Model drift and gate check:** Before any Stage 5 paid call, verify `gate_state.py check <film_dir> --gate shots` exits `0` (confirming files, source `request_digest`, and on-disk `build/requests.json` match) and call `get_model` again for every pinned model in `<film>/models.json`. If any `version_hash` changed, capture the updated model entry into `models.json` and re-compile; changing `models.json` reopens Gate 3 (`shots`), which must be re-approved before shooting.
+2. **Quote and spend confirmation:** Run `python3 skills/film-studio/scripts/compile_film.py <film_dir> --check-only --json`, take the IDs to quote only from its fresh `pending_ids` stdout (never from the snapshot in `build/requests.json`), use `<film>/build/requests.json` only to look up the request payloads for those IDs, and run `estimate_price` across them (`rebill_ids` is the Gate 3 change diff only). In `autonomous` mode (or if projected spend exceeds `confirmed_estimate_vnd`), show the total VND quote, `--max-vnd` ceiling, and `get_balance`, obtain human confirmation, and run `gate_state.py confirm-estimate <film_dir> --total-vnd <total_vnd>`.
+3. **Canary shot first:** Using the fresh `pending_ids` stdout from `compile_film.py <film_dir> --check-only --json` (and `<film>/build/requests.json` only to look up request payloads), execute only the first representative dialogue or hero-prop shot (plus its `depends_on` image start frame for `composited_i2v`) through the 8-step Paid Request Flow. Skip the canary shot or any dependency that is not in `pending_ids` (for example, when resuming after the start frame or canary take is already done).
+4. **Canary QA:** When a new canary take is shot, run [`scripts/clip_check.py`](scripts/clip_check.py) on `<film_dir>/clips`, dispatch `qa-reviewer` (or follow `agents/qa-reviewer.md` inline) to inspect `clip_check.json` and `<id>_1fps.png` across all 7 temporal defect classes (checking lip sync by eye, and for `voiceover_post` that the speaker visibly speaks during the line), write `<film_dir>/qa/verdicts.json`, and record the result via `gate_state.py record-result <film_dir> --id <id> --state succeeded --output-path clips/<id>.mp4 --qa-status pass|fail`.
+5. In `gated` mode, pause for filmmaker approval of the canary clip, then lock Gate 4 (requires prerequisite gate `shots`, matching on-disk `build/requests.json`, and a QA-passed video take matching the current compiled request set, and binds `request_digest`):
    ```bash
    python3 skills/film-studio/scripts/gate_state.py approve <film_dir> --gate canary
    ```
-6. **Sequential batch:** Execute remaining `rebill_ids` in dependency order, strictly one paid call at a time, through the 8-step Paid Request Flow. For `chain` shots, extract the last frame of `clips/<chain_from>.mp4` with `ffmpeg` into `plates/<id>_start.png` before uploading and creating the `i2v` request.
+6. **Sequential batch:** Before each batch step, run `python3 skills/film-studio/scripts/compile_film.py <film_dir> --check-only --json`, take the remaining IDs to shoot only from its fresh `pending_ids` stdout, use `<film>/build/requests.json` only to look up their request payloads, and execute them in dependency order (skipping any canary or dependency not in `pending_ids`), strictly one paid call at a time, through the 8-step Paid Request Flow (passing each Stage 5 request's `hash` from `build/requests.json` as `--request-hash`). For `chain` shots, extract the last frame of `clips/<chain_from>.mp4` with `ffmpeg` into `plates/<id>_start.png` before uploading and creating the `i2v` request, and pass `--source-sha256 <sha256 of clips/<chain_from>.mp4>` to `gate_state.py log-submit`. After a QA failure, the shot stays in `pending_ids`; no recompile is needed unless an input changes.
    Completion criterion: Every shot in `shots.json` has a verified `<id>.mp4` in `<film>/clips/` (and every `voiceover_post` line has its downloaded voice file).
 
 ### Stage 6: Full QA, Assembly, and Review Deliverable

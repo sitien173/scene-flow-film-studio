@@ -35,7 +35,7 @@ Optional flags: `--aspect 16:9|9:16|1:1|4:3|3:4` (inferred from `<film>/producti
    - `background_morph`: room walls, windows, or horizon rearrange behind subjects.
    - `extra_limb_or_person`: limb or person count changes across cells.
    - `axis_break`: subject flips across the 180-degree screen-direction axis mid-shot.
-   Also check frame edges for letterbox bars or borders. For `native_dialogue` shots, verify lip sync by eye when viewing the clip (automatic lip-sync measurement is not used).
+   Also check frame edges for letterbox bars or borders. For `native_dialogue` shots, verify lip sync by eye when viewing the clip (automatic lip-sync measurement is not used). In `voiceover_post`, characters speak on camera and move their lips, and sync is approximate. For `voiceover_post` shots, check that the speaker visibly speaks during the line and report a gross mismatch.
 3. **Record verdicts in `<film>/qa/verdicts.json` and `production.json`:**
    ```json
    {
@@ -53,7 +53,7 @@ Optional flags: `--aspect 16:9|9:16|1:1|4:3|3:4` (inferred from `<film>/producti
      --id ka01 --state succeeded --output-path clips/ka01.mp4 \
      --qa-status pass --note "clean canary take" --json
    ```
-   Because `record-result` closes an attempt into a final state and cannot be called twice for the same attempt, run clip QA before recording `succeeded` with `--qa-status pass|fail`. On `FAIL`, delete `<id>.mp4`, change one upstream variable, re-compile, and re-shoot up to `MAX_REROLLS = 2`.
+   Because `record-result` closes an attempt into a final state and cannot be called twice for the same attempt, run clip QA before recording `succeeded` with `--qa-status pass|fail` (`record-result` stores `qa_status` on the submit record as well as in `qa_verdicts`). On `FAIL`, delete `<id>.mp4`; the shot stays in `pending_ids` (from `python3 skills/film-studio/scripts/compile_film.py <film> --check-only --json`), so no recompile is needed unless an upstream input changes. Change one variable if restaging (recompiling only if an input changed), and re-shoot up to `MAX_REROLLS = 2` using the request's `hash` from `build/requests.json` as `--request-hash`. For `chain` submits, pass `--source-sha256 <sha256 of clips/<chain_from>.mp4>` to `gate_state.py log-submit`; replacing an upstream clip automatically returns downstream `chain` shots to `pending_ids`.
 
 ## 2. Local `ffmpeg` Final Assembly
 
