@@ -1,0 +1,324 @@
+{
+  "id": "google-veo-3.1",
+  "object": "model",
+  "canonical_model": "google-veo-3.1",
+  "group_id": "veo-3-video",
+  "group_name": "Veo 3 Video",
+  "groups": [
+    "Veo 3 Video"
+  ],
+  "server_id": "sv3",
+  "server_name": "SV3",
+  "status": "active",
+  "enabled": true,
+  "server_status": "healthy",
+  "maintenance": false,
+  "maintenance_until": null,
+  "disabled_reason": null,
+  "requires_exact_model_id": false,
+  "sort_order": 17,
+  "created_at": "2026-10-30T07:27:27.721Z",
+  "updated_at": "2026-12-08T01:11:30.463Z",
+  "version_hash": "756ae87d3891",
+  "name": "Google VEO 3.1 · Lite / Fast tiết kiệm (8s, tới 4K)",
+  "type": "video",
+  "output": "video",
+  "description": "Tạo video AI sắc nét theo sát kịch bản chi tiết bằng Google VEO 3.1 · Lite / Fast tiết kiệm — chuyển động vật lý và ánh sáng điện ảnh tự nhiên, thời lượng linh hoạt 2s – 30s, chất lượng 360p – 4K (360p, 480p, 720p, 1080p, 2K, 4K), hỗ trợ tới 2 ảnh tham chiếu giữ đồng nhất nhân vật/bối cảnh, tích hợp âm thanh & hiệu ứng tự nhiên, đa tỉ lệ khung hình (16:9, 9:16, 1:1, 4:3, 3:4...), không giới hạn ký tự mô tả.",
+  "pricing": {
+    "mode": "dynamic",
+    "min": 0,
+    "currency": "VND",
+    "min_price": 613,
+    "max_price": 16201,
+    "default_price": 613,
+    "unit": "giây",
+    "items": [
+      {
+        "label": "720p · 8s",
+        "price": 613
+      },
+      {
+        "label": "1080p · 8s",
+        "price": 819
+      },
+      {
+        "label": "4K · 8s",
+        "price": 4092
+      }
+    ],
+    "tables": [
+      {
+        "rowHeader": "Chất lượng",
+        "columns": [
+          "8s"
+        ],
+        "rows": [
+          {
+            "label": "720p",
+            "prices": [
+              613
+            ]
+          },
+          {
+            "label": "1080p",
+            "prices": [
+              819
+            ]
+          },
+          {
+            "label": "4K",
+            "prices": [
+              4092
+            ]
+          }
+        ],
+        "title": "Lite (tiết kiệm)"
+      },
+      {
+        "rowHeader": "Chất lượng",
+        "columns": [
+          "8s"
+        ],
+        "rows": [
+          {
+            "label": "720p",
+            "prices": [
+              1620
+            ]
+          },
+          {
+            "label": "1080p",
+            "prices": [
+              2268
+            ]
+          },
+          {
+            "label": "4K",
+            "prices": [
+              9720
+            ]
+          }
+        ],
+        "title": "Fast"
+      },
+      {
+        "rowHeader": "Chất lượng",
+        "columns": [
+          "8s"
+        ],
+        "rows": [
+          {
+            "label": "720p",
+            "prices": [
+              9720
+            ]
+          },
+          {
+            "label": "1080p",
+            "prices": [
+              12960
+            ]
+          },
+          {
+            "label": "4K",
+            "prices": [
+              16201
+            ]
+          }
+        ],
+        "title": "Quality (cao nhất)"
+      }
+    ]
+  },
+  "params": [
+    {
+      "name": "prompt",
+      "type": "string",
+      "required": true,
+      "description": "Mô tả (prompt)"
+    },
+    {
+      "name": "image_urls",
+      "type": "file_url",
+      "required": false,
+      "description": "Ảnh khung đầu / tham chiếu (tuỳ chọn) — Tải lên ảnh khung đầu hoặc ảnh nhân vật / bối cảnh tham chiếu (PNG, JPG, WEBP)",
+      "file_type": "image",
+      "multiple": true,
+      "max_files": 3
+    },
+    {
+      "name": "quality",
+      "type": "enum",
+      "required": true,
+      "description": "Chất lượng",
+      "default": "720p",
+      "options": [
+        {
+          "value": "720p",
+          "label": "720p"
+        },
+        {
+          "value": "1080p",
+          "label": "1080p"
+        },
+        {
+          "value": "4K",
+          "label": "4K"
+        }
+      ]
+    },
+    {
+      "name": "aspect_ratio",
+      "type": "enum",
+      "required": true,
+      "description": "Tỉ lệ khung hình",
+      "options": [
+        {
+          "value": "16:9",
+          "label": "16:9 (ngang)"
+        },
+        {
+          "value": "9:16",
+          "label": "9:16 (dọc)"
+        }
+      ]
+    },
+    {
+      "name": "n",
+      "type": "enum",
+      "required": false,
+      "description": "Số lượng video — Tạo 1–4 video cùng lúc, giá nhân theo số video",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "×1"
+        },
+        {
+          "value": "2",
+          "label": "×2"
+        },
+        {
+          "value": "3",
+          "label": "×3"
+        },
+        {
+          "value": "4",
+          "label": "×4"
+        }
+      ]
+    },
+    {
+      "name": "mode",
+      "type": "enum",
+      "required": false,
+      "description": "Mức chất lượng VEO",
+      "default": "lite",
+      "options": [
+        {
+          "value": "lite",
+          "label": "Lite (tiết kiệm)"
+        },
+        {
+          "value": "fast",
+          "label": "Fast"
+        },
+        {
+          "value": "quality",
+          "label": "Quality (cao nhất)"
+        }
+      ]
+    }
+  ],
+  "queue": {
+    "processing": 0,
+    "waiting": 0
+  },
+  "eta_seconds": 108,
+  "available_servers": [
+    {
+      "server_id": "sv3",
+      "server_name": "SV3",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "google-veo-3.1",
+      "name": "Google VEO 3.1 · Lite / Fast tiết kiệm (8s, tới 4K)",
+      "min_price": 613,
+      "max_price": 16201,
+      "created_at": "2026-10-30T07:27:27.721Z",
+      "updated_at": "2026-12-08T01:11:30.463Z",
+      "version_hash": "756ae87d3891",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 108
+    },
+    {
+      "server_id": "sv18",
+      "server_name": "SV18",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "veo-3.1-lite",
+      "name": "Google Veo 3.1 Lite (8s · 720p · Có âm thanh)",
+      "min_price": 1000,
+      "max_price": 1022,
+      "created_at": "2026-11-25T15:14:05.325Z",
+      "updated_at": "2026-12-07T01:36:00.985Z",
+      "version_hash": "a4df7bc9ff10",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 241
+    },
+    {
+      "server_id": "sv21",
+      "server_name": "SV21",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "veo-3.1-lite-2",
+      "name": "VEO 3.1 LITE",
+      "min_price": 1000,
+      "max_price": 1000,
+      "created_at": "2026-11-22T13:30:50.478Z",
+      "updated_at": "2026-12-03T12:50:43.753Z",
+      "version_hash": "c4d02715f96f",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 97
+    },
+    {
+      "server_id": "sv20",
+      "server_name": "SV20",
+      "status": "maintenance",
+      "enabled": true,
+      "server_status": "maintenance",
+      "maintenance": true,
+      "requires_exact_model_id": false,
+      "model_id": "veo-3-1-lite",
+      "name": "Veo 3.1 Lite (720p · 6s–8s · Có âm thanh)",
+      "min_price": 90,
+      "max_price": 112,
+      "created_at": "2026-11-30T11:18:54.823Z",
+      "updated_at": "2026-12-04T00:25:45.515Z",
+      "version_hash": "ecb9a6743288",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 673
+    }
+  ]
+}

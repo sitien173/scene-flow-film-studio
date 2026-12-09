@@ -1,0 +1,535 @@
+{
+  "id": "seedance-2.5-3",
+  "object": "model",
+  "canonical_model": "seedance-2.5",
+  "group_id": "seedance-2.5",
+  "group_name": "Seedance 2.5",
+  "groups": [
+    "Seedance 2.5"
+  ],
+  "server_id": "sv18",
+  "server_name": "SV18",
+  "status": "active",
+  "enabled": true,
+  "server_status": "healthy",
+  "maintenance": false,
+  "maintenance_until": null,
+  "disabled_reason": null,
+  "requires_exact_model_id": false,
+  "sort_order": 53,
+  "created_at": "2026-11-20T21:06:55.099Z",
+  "updated_at": "2026-12-07T01:36:00.991Z",
+  "version_hash": "fe71c3db8cb2",
+  "name": "Seedance 2.5 (480p – 1080p · Tới 30s · 30 ảnh)",
+  "type": "video",
+  "output": "video",
+  "description": "Tạo video AI điện ảnh chuyển động mượt mà bằng Seedance 2.5 — giữ đồng nhất nhân vật qua nhiều góc quay, thời lượng linh hoạt 4s – 30s, chất lượng 480p – 1080p (480p, 720p, 1080p), hỗ trợ tới 30 ảnh tham chiếu giữ đồng nhất nhân vật/bối cảnh, nhận video tham chiếu góc máy/chuyển động, nhận file âm thanh/giọng thoại mẫu, đa tỉ lệ khung hình (9:16, 16:9, 1:1, 4:3, 3:4...), prompt dài tới 100.000 ký tự.",
+  "pricing": {
+    "mode": "dynamic",
+    "min": 0,
+    "currency": "VND",
+    "min_price": 3500,
+    "max_price": 37581,
+    "default_price": 3500,
+    "items": [
+      {
+        "label": "480p SD (Siêu tiết kiệm) · 4s",
+        "price": 3500
+      },
+      {
+        "label": "720p HD (Chuẩn nét) · 4s",
+        "price": 5000
+      },
+      {
+        "label": "1080p Full HD · 4s",
+        "price": 7500
+      },
+      {
+        "label": "2K · 4s",
+        "price": 7506
+      },
+      {
+        "label": "4K · 4s",
+        "price": 7511
+      }
+    ],
+    "tables": [
+      {
+        "rowHeader": "Chất lượng",
+        "columns": [
+          "4s",
+          "5s",
+          "8s",
+          "10s",
+          "12s",
+          "15s",
+          "30s"
+        ],
+        "rows": [
+          {
+            "label": "480p SD (Siêu tiết kiệm)",
+            "prices": [
+              3500,
+              4375,
+              5000,
+              6250,
+              7500,
+              9375,
+              16875
+            ]
+          },
+          {
+            "label": "720p HD (Chuẩn nét)",
+            "prices": [
+              5000,
+              6250,
+              8125,
+              10625,
+              12500,
+              14375,
+              25000
+            ]
+          },
+          {
+            "label": "1080p Full HD",
+            "prices": [
+              7500,
+              9375,
+              12500,
+              15625,
+              18750,
+              21875,
+              37500
+            ]
+          },
+          {
+            "label": "2K",
+            "prices": [
+              7506,
+              9382,
+              12511,
+              15639,
+              18767,
+              21896,
+              37541
+            ]
+          },
+          {
+            "label": "4K",
+            "prices": [
+              7511,
+              9389,
+              12522,
+              15652,
+              18783,
+              21916,
+              37581
+            ]
+          }
+        ]
+      }
+    ],
+    "note": "Hỗ trợ chọn tự do từng giây từ 4s đến 30s"
+  },
+  "params": [
+    {
+      "name": "prompt",
+      "type": "string",
+      "required": true,
+      "description": "Mô tả video",
+      "max": 100000
+    },
+    {
+      "name": "image_urls",
+      "type": "file_url",
+      "required": false,
+      "description": "Ảnh tham chiếu / Khung hình (tuỳ chọn, tối đa 30 ảnh)",
+      "file_type": "image",
+      "multiple": true,
+      "max_files": 30
+    },
+    {
+      "name": "image_mode",
+      "type": "enum",
+      "required": false,
+      "description": "Chế độ dùng ảnh",
+      "default": "reference",
+      "options": [
+        {
+          "value": "reference",
+          "label": "Ảnh tham chiếu đồng nhất (@Image1, @Image2...)"
+        },
+        {
+          "value": "first_frame",
+          "label": "Khung hình đầu tiên (1 ảnh)"
+        },
+        {
+          "value": "first_last",
+          "label": "Khung đầu & khung cuối (2 ảnh)"
+        }
+      ]
+    },
+    {
+      "name": "video_urls",
+      "type": "file_url",
+      "required": false,
+      "description": "Video tham chiếu (tuỳ chọn, tối đa 3 · tổng ≤ 15s) — Tổng thời lượng các video tối đa 15 giây (Seedance 2.5 không kèm âm thanh tham chiếu: tới 30 giây)",
+      "file_type": "video",
+      "multiple": true,
+      "max_files": 3
+    },
+    {
+      "name": "audio_file_urls",
+      "type": "file_url",
+      "required": false,
+      "description": "Âm thanh tham chiếu (tuỳ chọn, tối đa 3 · tổng ≤ 15s) — Mỗi file ít nhất 2 giây, tổng thời lượng tối đa 15 giây; cần kèm ít nhất 1 ảnh hoặc video tham chiếu",
+      "file_type": "audio",
+      "multiple": true,
+      "max_files": 3
+    },
+    {
+      "name": "resolution",
+      "type": "enum",
+      "required": true,
+      "description": "Chất lượng",
+      "default": "480p",
+      "options": [
+        {
+          "value": "480p",
+          "label": "480p SD (Siêu tiết kiệm)"
+        },
+        {
+          "value": "720p",
+          "label": "720p HD (Chuẩn nét)"
+        },
+        {
+          "value": "1080p",
+          "label": "1080p Full HD"
+        },
+        {
+          "value": "2k-upscale",
+          "label": "2K"
+        },
+        {
+          "value": "4k-upscale",
+          "label": "4K"
+        }
+      ]
+    },
+    {
+      "name": "duration",
+      "type": "enum",
+      "required": true,
+      "description": "Thời lượng",
+      "default": "4",
+      "options": [
+        {
+          "value": "4",
+          "label": "4 giây"
+        },
+        {
+          "value": "5",
+          "label": "5 giây"
+        },
+        {
+          "value": "6",
+          "label": "6 giây"
+        },
+        {
+          "value": "7",
+          "label": "7 giây"
+        },
+        {
+          "value": "8",
+          "label": "8 giây"
+        },
+        {
+          "value": "9",
+          "label": "9 giây"
+        },
+        {
+          "value": "10",
+          "label": "10 giây"
+        },
+        {
+          "value": "11",
+          "label": "11 giây"
+        },
+        {
+          "value": "12",
+          "label": "12 giây"
+        },
+        {
+          "value": "13",
+          "label": "13 giây"
+        },
+        {
+          "value": "14",
+          "label": "14 giây"
+        },
+        {
+          "value": "15",
+          "label": "15 giây"
+        },
+        {
+          "value": "16",
+          "label": "16 giây"
+        },
+        {
+          "value": "17",
+          "label": "17 giây"
+        },
+        {
+          "value": "18",
+          "label": "18 giây"
+        },
+        {
+          "value": "19",
+          "label": "19 giây"
+        },
+        {
+          "value": "20",
+          "label": "20 giây"
+        },
+        {
+          "value": "21",
+          "label": "21 giây"
+        },
+        {
+          "value": "22",
+          "label": "22 giây"
+        },
+        {
+          "value": "23",
+          "label": "23 giây"
+        },
+        {
+          "value": "24",
+          "label": "24 giây"
+        },
+        {
+          "value": "25",
+          "label": "25 giây"
+        },
+        {
+          "value": "26",
+          "label": "26 giây"
+        },
+        {
+          "value": "27",
+          "label": "27 giây"
+        },
+        {
+          "value": "28",
+          "label": "28 giây"
+        },
+        {
+          "value": "29",
+          "label": "29 giây"
+        },
+        {
+          "value": "30",
+          "label": "30 giây"
+        }
+      ]
+    },
+    {
+      "name": "aspect_ratio",
+      "type": "enum",
+      "required": false,
+      "description": "Tỉ lệ khung hình",
+      "default": "9:16",
+      "options": [
+        {
+          "value": "9:16",
+          "label": "9:16 (Dọc)"
+        },
+        {
+          "value": "16:9",
+          "label": "16:9 (Ngang)"
+        },
+        {
+          "value": "1:1",
+          "label": "1:1 (Vuông)"
+        },
+        {
+          "value": "4:3",
+          "label": "4:3"
+        },
+        {
+          "value": "3:4",
+          "label": "3:4"
+        },
+        {
+          "value": "21:9",
+          "label": "21:9 (Điện ảnh)"
+        },
+        {
+          "value": "auto",
+          "label": "Tự động theo ảnh"
+        }
+      ]
+    },
+    {
+      "name": "audio",
+      "type": "boolean",
+      "required": false,
+      "description": "Tạo âm thanh tự động",
+      "default": true
+    }
+  ],
+  "queue": {
+    "processing": 0,
+    "waiting": 1
+  },
+  "eta_seconds": 427,
+  "available_servers": [
+    {
+      "server_id": "sv18",
+      "server_name": "SV18",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "seedance-2.5-3",
+      "name": "Seedance 2.5 (480p – 1080p · Tới 30s · 30 ảnh)",
+      "min_price": 3500,
+      "max_price": 37581,
+      "created_at": "2026-11-20T21:06:55.099Z",
+      "updated_at": "2026-12-07T01:36:00.991Z",
+      "version_hash": "fe71c3db8cb2",
+      "queue": {
+        "processing": 0,
+        "waiting": 1
+      },
+      "eta_seconds": 427
+    },
+    {
+      "server_id": "sv19",
+      "server_name": "SV19",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "seedance-2.5-2",
+      "name": "Tạo video AI · Seedance 2.5",
+      "min_price": 4004,
+      "max_price": 45319,
+      "created_at": "2026-11-22T07:19:41.476Z",
+      "updated_at": "2026-12-05T06:21:31.361Z",
+      "version_hash": "b1eb22c5fcac",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 333
+    },
+    {
+      "server_id": "sv29",
+      "server_name": "SV29",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "seedance-2-5-2",
+      "name": "Seedance 2.5 · ảnh, video, âm thanh tham chiếu (5–15 giây)",
+      "min_price": 5400,
+      "max_price": 5400,
+      "created_at": "2026-12-05T06:44:29.448Z",
+      "updated_at": "2026-12-07T02:38:37.689Z",
+      "version_hash": "49d2ec52a3e3",
+      "queue": {
+        "processing": 1,
+        "waiting": 0
+      },
+      "eta_seconds": 464
+    },
+    {
+      "server_id": "sv20",
+      "server_name": "SV20",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "seedance-2-5",
+      "name": "Seedance 2.5 Chất Lượng VIP · SV20",
+      "min_price": 6250,
+      "max_price": 75081,
+      "created_at": "2026-11-26T07:58:25.185Z",
+      "updated_at": "2026-12-06T11:11:00.538Z",
+      "version_hash": "f92349b3adfb",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 3993
+    },
+    {
+      "server_id": "sv3",
+      "server_name": "SV3",
+      "status": "active",
+      "enabled": true,
+      "server_status": "healthy",
+      "maintenance": false,
+      "requires_exact_model_id": false,
+      "model_id": "seedance-2.5",
+      "name": "Seedance 2.5 · VIP 2 siêu tiết kiệm, tới 30s",
+      "min_price": 6575,
+      "max_price": 65745,
+      "created_at": "2026-10-30T07:27:27.735Z",
+      "updated_at": "2026-12-04T17:05:01.005Z",
+      "version_hash": "803c948d837e",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 1317
+    },
+    {
+      "server_id": "sv14",
+      "server_name": "SV14",
+      "status": "maintenance",
+      "enabled": true,
+      "server_status": "maintenance",
+      "maintenance": true,
+      "requires_exact_model_id": true,
+      "model_id": "seedance-2.5-720p",
+      "name": "Seedance 2.5 Video (720p – 4K · Tới 30s · Siêu Rẻ)",
+      "min_price": null,
+      "max_price": null,
+      "created_at": "2026-11-20T08:34:46.655Z",
+      "updated_at": "2026-12-04T14:04:56.099Z",
+      "version_hash": "bec4b0914884",
+      "queue": {
+        "processing": 0,
+        "waiting": 1
+      },
+      "eta_seconds": 1605
+    },
+    {
+      "server_id": "sv14",
+      "server_name": "SV14",
+      "status": "maintenance",
+      "enabled": true,
+      "server_status": "maintenance",
+      "maintenance": true,
+      "requires_exact_model_id": true,
+      "model_id": "seedance-2.5-1080p",
+      "name": "Seedance 2.5 Full HD 1080p Gốc (Tới 30s)",
+      "min_price": null,
+      "max_price": null,
+      "created_at": "2026-11-20T08:34:46.665Z",
+      "updated_at": "2026-12-04T14:04:56.099Z",
+      "version_hash": "d4b4b102d850",
+      "queue": {
+        "processing": 0,
+        "waiting": 0
+      },
+      "eta_seconds": 530
+    }
+  ]
+}

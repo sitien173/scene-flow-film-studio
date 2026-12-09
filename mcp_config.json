@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "gflow": {
-      "command": "gflow",
-      "args": ["mcp", "run"]
+    "novai": {
+      "serverUrl": "https://nov.ai.vn/api/mcp",
+      "headers": { "Authorization": "Bearer ${NOVAI_API_KEY}" }
     }
   }
 }

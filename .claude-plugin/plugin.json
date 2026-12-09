@@ -1,7 +1,7 @@
 {
   "name": "film-studio",
-  "description": "Direct and produce multi-shot AI films on Google Flow with gflow: script breakdown, directorial vision, world and cast design, cinematic shot selection, QA gates, and assembly.",
-  "version": "0.1.0",
+  "description": "Direct and produce multi-shot AI films with the nov.ai MCP server: script breakdown, directorial vision, world and cast design, cinematic shot selection, VND spend gates, QA, and assembly.",
+  "version": "0.2.0",
   "author": {
     "name": "sitien173"
   },

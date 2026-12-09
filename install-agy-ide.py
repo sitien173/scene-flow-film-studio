@@ -27,7 +27,6 @@ ALLOWLIST = [
     "skills",
     "mcp_config.json",
     "LICENSE",
-    "LICENSE-gflow-cli",
     "THIRD_PARTY_NOTICES.md",
     "README.md",
 ]

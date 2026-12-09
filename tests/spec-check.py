@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -11,7 +12,27 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-EXPECTED_SKILLS = {"film-studio", "gflow-cli", "video-production"}
+EXPECTED_SKILLS = {"film-studio"}
+EXPECTED_MCP_JSON = {
+    "mcpServers": {
+        "novai": {
+            "type": "http",
+            "url": "https://nov.ai.vn/api/mcp",
+            "headers": {"Authorization": "Bearer ${NOVAI_API_KEY}"},
+            "bearer_token_env_var": "NOVAI_API_KEY",
+        }
+    }
+}
+EXPECTED_MCP_CONFIG_JSON = {
+    "mcpServers": {
+        "novai": {
+            "serverUrl": "https://nov.ai.vn/api/mcp",
+            "headers": {"Authorization": "Bearer ${NOVAI_API_KEY}"},
+        }
+    }
+}
+LEGACY_TOKEN = "g" + "flow"
+NOVAI_KEY_PATTERN = r"cmsnt_[A-Za-z0-9]{8,}"
 EXPECTED_REFS = {
     "directorial-vision.md",
     "world-and-cast.md",
@@ -22,6 +43,8 @@ EXPECTED_SCRIPTS = {
     "new_film.py",
     "gate_state.py",
     "compile_film.py",
+    "media_index.py",
+    "clip_check.py",
     "build_review.py",
 }
 EXPECTED_AGENTS = {
@@ -91,6 +114,17 @@ def check_manifests(errors: list[str]) -> None:
     check(all(n == "film-studio" for n in names.values()), f"manifest names == film-studio ({names})", errors)
     ver_set = set(versions.values())
     check(len(ver_set) == 1 and bool(next(iter(ver_set))), f"manifest version parity ({versions})", errors)
+    descriptions = {
+        "plugin.json": p_agy.get("description"),
+        ".claude-plugin/plugin.json": p_cc.get("description"),
+        ".claude-plugin/marketplace.json": (p_mkt.get("plugins") or [{}])[0].get("description"),
+        ".codex-plugin/plugin.json": p_cx.get("description"),
+        "package.json": pkg.get("description"),
+    }
+    desc_set = set(descriptions.values())
+    check(len(desc_set) == 1 and bool(next(iter(desc_set))), "manifest description parity", errors)
+    for rel_entry in pkg.get("files") or []:
+        check((ROOT / rel_entry).exists(), f"package.json files entry exists: {rel_entry}", errors)
     check(p_cx.get("skills") == "./skills/", ".codex-plugin skills == ./skills/", errors)
     check(p_cx.get("mcpServers") == "./.mcp.json", ".codex-plugin mcpServers == ./.mcp.json", errors)
 
@@ -100,11 +134,84 @@ def check_mcp(errors: list[str]) -> None:
     m2 = load_json(".mcp.json", errors)
     if not (m1 and m2):
         return
-    expected = {"mcpServers": {"gflow": {"command": "gflow", "args": ["mcp", "run"]}}}
-    check(m1 == expected, "mcp_config.json matches gflow mcp run without --no-spend", errors)
-    check(m2 == expected, ".mcp.json matches gflow mcp run without --no-spend", errors)
-    ign = subprocess.run(["git", "check-ignore", "-q", ".mcp.json"], cwd=ROOT)
-    check(ign.returncode != 0, ".mcp.json is not git-ignored", errors)
+    check(
+        m1 == EXPECTED_MCP_CONFIG_JSON,
+        "mcp_config.json matches nov.ai MCP config using NOVAI_API_KEY",
+        errors,
+    )
+    check(
+        m2 == EXPECTED_MCP_JSON,
+        ".mcp.json matches nov.ai MCP config using NOVAI_API_KEY",
+        errors,
+    )
+    novai_entry = (m2.get("mcpServers") or {}).get("novai")
+    has_both_auth_fields = (
+        isinstance(novai_entry, dict)
+        and "headers" in novai_entry
+        and "bearer_token_env_var" in novai_entry
+    )
+    check(
+        has_both_auth_fields,
+        ".mcp.json novai entry declares both headers and bearer_token_env_var",
+        errors,
+    )
+    if shutil.which("git") is None:
+        print("SKIP git unavailable; skipping .mcp.json git check-ignore")
+    else:
+        ign = subprocess.run(["git", "check-ignore", "-q", ".mcp.json"], cwd=ROOT)
+        check(ign.returncode != 0, ".mcp.json is not git-ignored", errors)
+
+
+def check_tracked_hygiene(errors: list[str]) -> None:
+    if shutil.which("git") is None:
+        print("SKIP git unavailable; skipping tracked-file grep checks")
+        return
+    in_repo = subprocess.run(
+        ["git", "rev-parse", "--is-inside-work-tree"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    if in_repo.returncode != 0:
+        print("SKIP not inside a git work tree; skipping tracked-file grep checks")
+        return
+
+    legacy = subprocess.run(
+        ["git", "grep", "-n", "-i", LEGACY_TOKEN, "--", ".", ":!docs/plans"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    legacy_ok = legacy.returncode == 1 and not legacy.stdout.strip()
+    legacy_detail = ""
+    if not legacy_ok:
+        match_count = len([line for line in legacy.stdout.splitlines() if line.strip()])
+        legacy_detail = f" ({match_count} match(es), rc={legacy.returncode})"
+    check(
+        legacy_ok,
+        f"no tracked file outside docs/plans/ contains {LEGACY_TOKEN}{legacy_detail}",
+        errors,
+    )
+
+    secrets = subprocess.run(
+        ["git", "grep", "-l", "-E", NOVAI_KEY_PATTERN, "--", ".", ":!docs/plans"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    secrets_ok = secrets.returncode == 1 and not secrets.stdout.strip()
+    secrets_detail = ""
+    if not secrets_ok:
+        matched_files = [line.strip() for line in secrets.stdout.splitlines() if line.strip()]
+        secrets_detail = f" ({matched_files}, rc={secrets.returncode})"
+    check(
+        secrets_ok,
+        f"no tracked file outside docs/plans/ matches {NOVAI_KEY_PATTERN}{secrets_detail}",
+        errors,
+    )
 
 
 def check_skills(errors: list[str]) -> None:
@@ -140,7 +247,11 @@ def check_skills(errors: list[str]) -> None:
         text = fs_skill.read_text(encoding="utf-8")
         for stage in range(7):
             check(f"Stage {stage}" in text, f"film-studio/SKILL.md documents Stage {stage}", errors)
-        check("omni-1.2" in text and "veo-lite" in text, "film-studio/SKILL.md documents active Flow models", errors)
+        check(
+            "create_generation" in text and "models.json" in text,
+            "film-studio/SKILL.md documents create_generation and models.json",
+            errors,
+        )
         check("agents/" in text, "film-studio/SKILL.md documents standalone agents/ fallback", errors)
 
     md_docs = [fs_skill] + sorted(refs_dir.glob("*.md")) if refs_dir.is_dir() else ([fs_skill] if fs_skill.is_file() else [])
@@ -201,7 +312,7 @@ def check_agents_and_commands(errors: list[str]) -> None:
             check(False, f"command frontmatter {cname}", errors)
     run_cmd = cmds_dir / "run.md"
     if run_cmd.is_file():
-        check("--max-credits" in run_cmd.read_text(encoding="utf-8"), "commands/run.md requires --max-credits", errors)
+        check("--max-vnd" in run_cmd.read_text(encoding="utf-8"), "commands/run.md requires --max-vnd", errors)
 
 
 def main() -> int:
@@ -211,6 +322,7 @@ def main() -> int:
     check_mcp(errors)
     check_skills(errors)
     check_agents_and_commands(errors)
+    check_tracked_hygiene(errors)
     return 1 if errors else 0
 
 

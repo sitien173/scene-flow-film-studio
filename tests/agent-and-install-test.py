@@ -40,7 +40,7 @@ class AgentAndInstallTest(unittest.TestCase):
             expected_toml = {f"film-studio-{n[:-3]}.toml" for n in expected_md}
             self.assertEqual({p.name for p in codex_dir.glob("*.toml")}, expected_toml)
 
-            # Parse every generated TOML with stdlib tomllib and confirm no gflow execution directive
+            # Parse every generated TOML with stdlib tomllib and confirm no nov.ai tool execution directive
             for tp in codex_dir.glob("*.toml"):
                 parsed = tomllib.loads(tp.read_text(encoding="utf-8"))
                 self.assertTrue(parsed["name"].startswith("film-studio-"))
@@ -68,16 +68,26 @@ class AgentAndInstallTest(unittest.TestCase):
                 "plugin.json",
                 "mcp_config.json",
                 "LICENSE",
-                "LICENSE-gflow-cli",
                 "THIRD_PARTY_NOTICES.md",
                 "README.md",
                 "skills/film-studio/SKILL.md",
-                "skills/gflow-cli/SKILL.md",
-                "skills/video-production/SKILL.md",
                 "agents/director.md",
                 "agents/cinematographer.md",
             ):
                 self.assertTrue((stage_dir / required).exists(), f"missing staged {required}")
+            self.assertEqual(sorted(p.name for p in stage_dir.glob("LICENSE*")), ["LICENSE"])
+            staged_skills = {p.parent.name for p in (stage_dir / "skills").glob("*/SKILL.md")}
+            self.assertEqual(staged_skills, {"film-studio"})
+            expected_mcp = {
+                "mcpServers": {
+                    "novai": {
+                        "serverUrl": "https://nov.ai.vn/api/mcp",
+                        "headers": {"Authorization": "Bearer ${NOVAI_API_KEY}"},
+                    }
+                }
+            }
+            staged_mcp = json.loads((stage_dir / "mcp_config.json").read_text(encoding="utf-8"))
+            self.assertEqual(staged_mcp, expected_mcp)
 
             proj_dir = Path(tmp) / "workspace"
             proj_dir.mkdir()

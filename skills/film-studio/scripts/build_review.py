@@ -6,6 +6,7 @@ import argparse
 import html
 import json
 import sys
+import urllib.parse
 from pathlib import Path
 
 
@@ -15,20 +16,99 @@ def load_optional_json(path: Path) -> dict:
     return {}
 
 
+def load_schema2_prod(film_dir: Path) -> dict:
+    prod_path = film_dir / "production.json"
+    if not prod_path.is_file():
+        raise FileNotFoundError(f"missing {prod_path}; run new_film.py first")
+    prod = json.loads(prod_path.read_text(encoding="utf-8"))
+    schema_version = prod.get("schema_version") if isinstance(prod, dict) else None
+    if type(schema_version) is not int or schema_version != 2:
+        raise ValueError(
+            f"unsupported production.json schema_version={schema_version!r}; "
+            "expected schema_version 2; start a new film directory with new_film.py"
+        )
+    return prod
+
+
+def _resolve_strip_rel(clips_dir: Path, sid: str, c_row: dict) -> str | None:
+    clips_root = clips_dir.resolve()
+    candidates: list[str] = []
+    strip_val = c_row.get("strip_path")
+    if isinstance(strip_val, str) and strip_val.strip():
+        candidates.append(strip_val.strip())
+    candidates.append(f"{sid}_1fps.png")
+
+    for raw in candidates:
+        p = Path(raw)
+        if p.is_absolute() or ".." in p.parts:
+            continue
+        resolved = (clips_root / p).resolve()
+        if resolved.is_relative_to(clips_root) and resolved != clips_root and resolved.is_file():
+            return resolved.relative_to(clips_root).as_posix()
+    return None
+
+
+def _format_strip_src(strip_rel: str) -> str:
+    return f"../clips/{html.escape(urllib.parse.quote(strip_rel, safe='/'))}"
+
+
+def _format_clip_metrics(c_row: dict) -> str:
+    dur = c_row.get("duration_s")
+    dur_str = f"{float(dur):.2f}" if isinstance(dur, (int, float)) and not isinstance(dur, bool) else "n/a"
+
+    w = c_row.get("width")
+    h = c_row.get("height")
+    if (
+        isinstance(w, int)
+        and not isinstance(w, bool)
+        and isinstance(h, int)
+        and not isinstance(h, bool)
+        and w > 0
+        and h > 0
+    ):
+        size_str = f"{w}x{h}"
+    else:
+        size_str = "n/a"
+
+    aspect_ok = c_row.get("aspect_ok")
+    aspect_str = "true" if aspect_ok is True else ("false" if aspect_ok is False else "n/a")
+
+    av_delta = c_row.get("av_duration_delta_s")
+    av_str = f"{float(av_delta):.3f}s" if isinstance(av_delta, (int, float)) and not isinstance(av_delta, bool) else "n/a"
+
+    blacks = c_row.get("black_segments")
+    black_str = str(len(blacks)) if isinstance(blacks, list) else "n/a"
+
+    freezes = c_row.get("freeze_segments")
+    freeze_str = str(len(freezes)) if isinstance(freezes, list) else "n/a"
+
+    passed = c_row.get("pass")
+    pass_str = "true" if passed is True else ("false" if passed is False else "n/a")
+
+    return (
+        f"duration_s={dur_str} | "
+        f"size={size_str} | "
+        f"aspect_ok={aspect_str} | "
+        f"av_duration_delta_s={av_str} | "
+        f"black={black_str} | "
+        f"freeze={freeze_str} | "
+        f"pass={pass_str}"
+    )
+
+
 def render_review_html(film_dir: Path) -> Path:
-    prod = load_optional_json(film_dir / "production.json")
+    prod = load_schema2_prod(film_dir)
     shots_doc = load_optional_json(film_dir / "shots.json")
-    motion = load_optional_json(film_dir / "clips" / "motion.json")
-    face = load_optional_json(film_dir / "clips" / "motion_face.json")
+    clip_check_doc = load_optional_json(film_dir / "clips" / "clip_check.json")
+    clip_checks = clip_check_doc.get("clips") if isinstance(clip_check_doc.get("clips"), dict) else {}
     verdicts = load_optional_json(film_dir / "qa" / "verdicts.json")
 
     title = html.escape(str(prod.get("title", film_dir.name)))
     slug = str(prod.get("slug", film_dir.name))
     aspect = html.escape(str(prod.get("aspect", "16:9")))
-    lane = html.escape(str(prod.get("lane", "unknown")))
-    spent = prod.get("credits_spent", 0)
-    ceiling = prod.get("credit_ceiling")
-    budget_str = f"{spent} / {ceiling}" if ceiling is not None else f"{spent} (gated)"
+    spent = int(prod.get("spent_vnd", 0))
+    ceiling = prod.get("budget_ceiling_vnd")
+    budget_str = f"{spent} / {int(ceiling)} VND" if ceiling is not None else f"{spent} VND (gated)"
 
     final_mp4 = film_dir / "final" / f"{slug}.mp4"
     final_block = ""
@@ -52,10 +132,9 @@ def render_review_html(film_dir: Path) -> Path:
             for d in (shot.get("dialogue") or [])
         ) or "No spoken dialogue"
 
-        clip_file = film_dir / "clips" / f"{sid}.mp4"
-        strip_file = film_dir / "clips" / f"{sid}_1fps.png"
-        m_row = motion.get(sid, {})
-        f_row = face.get(sid, {})
+        clips_dir = film_dir / "clips"
+        clip_file = clips_dir / f"{sid}.mp4"
+        c_row = clip_checks.get(sid) if isinstance(clip_checks.get(sid), dict) else {}
         v_row = verdicts.get(sid, {})
 
         status_badge = html.escape(str(v_row.get("status", "PENDING")))
@@ -72,20 +151,14 @@ def render_review_html(film_dir: Path) -> Path:
             if clip_file.is_file()
             else '<div class="missing">Clip not rendered yet</div>'
         )
+        strip_rel = _resolve_strip_rel(clips_dir, sid, c_row)
         strip_tag = (
-            f'<img src="../clips/{sid_esc}_1fps.png" alt="1fps strip for {sid_esc}">'
-            if strip_file.is_file()
+            f'<img src="{_format_strip_src(strip_rel)}" alt="1fps strip for {sid_esc}">'
+            if strip_rel is not None
             else '<div class="missing">1 fps temporal strip not generated yet</div>'
         )
 
-        metrics_line = (
-            f"frame_median={html.escape(str(m_row.get('median', 'n/a')))} | "
-            f"onset={html.escape(str(f_row.get('speech_onset_s', 'n/a')))}s | "
-            f"face_p10={html.escape(str(f_row.get('face_motion_p10', 'n/a')))} | "
-            f"sync_lag={html.escape(str(f_row.get('sync_lag_s', 'n/a')))}s "
-            f"(r={html.escape(str(f_row.get('sync_r', 'n/a')))}) | "
-            f"av_delta={html.escape(str(f_row.get('av_duration_delta_s', 'n/a')))}s"
-        )
+        metrics_line = html.escape(_format_clip_metrics(c_row))
 
         cards.append(
             f'<article class="shot-card" id="shot-{sid_esc}">'
@@ -126,7 +199,7 @@ def render_review_html(film_dir: Path) -> Path:
 <body>
   <header class="top">
     <h1>{title}</h1>
-    <p class="meta">Aspect: {aspect} | Host Lane: {lane} | Credits: {html.escape(budget_str)}</p>
+    <p class="meta">Aspect: {aspect} | Spend: {html.escape(budget_str)}</p>
   </header>
   {final_block}
   <section class="shots">
@@ -148,7 +221,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true", dest="as_json")
     args = p.parse_args(argv)
 
-    out_path = render_review_html(args.film_dir.resolve())
+    try:
+        out_path = render_review_html(args.film_dir.resolve())
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     if args.as_json:
         print(json.dumps({"review_html": str(out_path)}, indent=2))
     else:
